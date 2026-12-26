@@ -6,9 +6,11 @@ Asıl fikir **İz ekranı**: Bir siparişi kargoladığında o siparişin stokta
 
 Portföy projesidir. Firma, müşteri, kanal ve bütün rakamlar uydurmadır.
 
+**Canlı demo: https://dokuzuncu-kulvar-erp.vercel.app**
+
 ## İki dakikada dene
 
-1. Giriş ekranında **Yönetici** rolünü seç. Şifre yok.
+1. [Siteyi aç](https://dokuzuncu-kulvar-erp.vercel.app), giriş ekranında **Yönetici** rolünü seç. Şifre yok.
 2. Siparişler ekranında **Örnek sipariş getir**'e bas. Pazaryerinden sipariş gelmiş gibi olur.
 3. **Onayla**: ürün bu müşteriye ayrılır, stok henüz düşmez.
 4. **Kargola**: stok düşer, üç muhasebe fişi yazılır, siparişin kârı ortaya çıkar. Hepsi aynı ekranda.
