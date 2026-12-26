@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* shadcn/ui bileşenlerinin kullandığı açık/kapalı seçicileri */
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-figtree);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-label: var(--label);
+  --font-heading: var(--font-figtree);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* Sevk fişi: gri tezgâh üstünde beyaz kâğıt, karbon mavisi, sarı raf etiketi */
+  --background: #e9ecf1;
+  --foreground: #1b2030;
+  --card: #ffffff;
+  --card-foreground: #1b2030;
+  --popover: #ffffff;
+  --popover-foreground: #1b2030;
+  --primary: #2440a8;
+  --primary-foreground: #ffffff;
+  --secondary: #e3e8f7;
+  --secondary-foreground: #1d3388;
+  --muted: #f3f5f9;
+  --muted-foreground: #565d70;
+  --accent: #e3e8f7;
+  --accent-foreground: #1d3388;
+  --destructive: #a8321f;
+  --border: #d3d8e3;
+  --input: #7f889c;
+  --ring: #2440a8;
+  --label: #ffd23f;
+  --radius: 0.25rem;
+}
+
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  th {
+    text-align: left;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer base {
+  /* Klavye odağı her yerde aynı: koyu mavi çizgi */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  :is(input, select, textarea):focus-visible {
+    outline-offset: -1px;
+  }
+}
+
+@layer components {
+  /* Rakam sütunu: sağa yaslı, basamaklar alt alta */
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Bağlantı: metin içinde ve tablolarda */
+  .link {
+    color: var(--primary);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--primary) 35%, transparent);
+    text-underline-offset: 3px;
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Rakam sütunundan sonra gelen yazı sütunu rakama yapışmasın */
+.num + :is(th, td):not(.num) {
+  padding-left: 1.25rem !important;
+}
+@media (min-width: 40rem) {
+  .num + :is(th, td):not(.num) {
+    padding-left: 2rem !important;
+  }
+}

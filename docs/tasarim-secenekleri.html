@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekran tasarımı seçenekleri</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Avenir Next","Segoe UI",sans-serif;background:#dfe1e4;color:#14161a;padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:1040px;margin:0 auto 8px}
+.bar button{font:inherit;font-size:14px;padding:7px 14px;border:1px solid #14161a;background:transparent;cursor:pointer}
+.bar button[aria-pressed="true"]{background:#14161a;color:#fff}
+.bar .gap{flex:1}
+.note{max-width:1040px;margin:0 auto 14px;font-size:14px;line-height:1.5}
+.frame{container-type:inline-size;max-width:1040px;margin:0 auto;background:#fff;box-shadow:0 0 0 1px #b9bdc4}
+.frame.phone{max-width:390px}
+.opt,.screen{display:none}
+.opt.on,.screen.on{display:block}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;vertical-align:baseline}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+
+/* A: Sevk fişi */
+.a{--ink:#14161a;--blue:#2440a8;--rule:#d5d8e0;--bench:#eceef2;color:var(--ink)}
+.a header{display:flex;flex-wrap:wrap;gap:4px 24px;padding:16px 28px;border-bottom:2px solid var(--ink);font-size:14px}
+.a header b{font-size:17px;margin-right:auto}
+.a header span.here{border-bottom:2px solid var(--blue);color:var(--blue)}
+.a main{background:var(--bench);padding:28px}
+.a .slip{background:#fff;max-width:640px;margin:0 auto;padding:28px 32px;border-top:6px solid var(--blue)}
+.a .wide{max-width:860px}
+.a h2{font-size:24px;font-weight:600}
+.a .head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.a .stamp{border:2px solid var(--blue);color:var(--blue);padding:3px 12px;font-weight:700;transform:rotate(-3deg)}
+.a h3{font-size:14px;color:var(--blue);margin:22px 0 4px;font-weight:700}
+.a td,.a th{padding:7px 0 7px 12px;border-bottom:1px solid var(--rule);font-size:15px}
+.a td:first-child,.a th:first-child{padding-left:0}
+.a th{font-weight:500;color:#5b606b;font-size:13px}
+.a .total td{border-top:2px solid var(--ink);border-bottom:0;font-weight:700;font-size:19px}
+.a .time{margin-top:22px;font-size:13px;color:#5b606b;display:flex;flex-wrap:wrap;gap:4px 20px}
+.a .low{color:#a8321f;font-weight:700}
+.a button.act{font:inherit;background:var(--blue);color:#fff;border:0;padding:10px 18px;margin-top:20px}
+
+/* B: Raf etiketi */
+.b{--k:#000;--y:#ffd400;font-family:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;color:var(--k)}
+.b header{background:var(--k);color:#fff;display:flex;flex-wrap:wrap;gap:6px 6px;padding:10px 14px;align-items:center;font-size:17px}
+.b header b{font-size:22px;margin-right:auto;color:var(--y)}
+.b header span{padding:4px 10px}
+.b header span.here{background:var(--y);color:var(--k);font-weight:700}
+.b main{padding:18px}
+.b .label{background:var(--y);padding:16px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end}
+.b .label h2{font-size:34px;line-height:1.05}
+.b .label .big{font-size:58px;font-weight:800;line-height:1}
+.b .blocks{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.b .blk{border:3px solid var(--k);padding:12px 16px}
+.b h3{font-size:19px;margin-bottom:6px}
+.b .jump{font-size:46px;font-weight:800;line-height:1.05}
+.b .jump s{color:#8a8a8a;font-weight:500}
+.b td,.b th{padding:5px 0 5px 10px;font-size:18px}
+.b td:first-child{padding-left:0}
+.b .profit{grid-column:1/-1;background:var(--k);color:#fff;border-color:var(--k)}
+.b .profit .jump{color:var(--y)}
+.b .sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0 18px}
+.b .size{border:3px solid var(--k);padding:8px;text-align:center;min-width:0}
+.b .size b{display:block;font-size:19px}
+.b .size span{display:block;font-size:40px;font-weight:800;line-height:1.1}
+.b .size small{font-size:14px;display:block;min-height:18px}
+.b .size.low{background:var(--y)}
+.b .size.none{background:var(--k);color:#fff}
+.b button.act{font:inherit;font-size:22px;font-weight:700;width:100%;background:var(--k);color:#fff;border:0;padding:14px;margin-top:14px}
+
+/* C: Defter */
+.c{font-family:"Helvetica Neue",Arial,sans-serif;--g:#0d5c58;--rule:#cfd6d5;--tint:#eef3f2;font-size:13px}
+.c .shell{display:grid;grid-template-columns:168px 1fr}
+.c nav{background:var(--tint);border-right:1px solid var(--rule);padding:14px 0}
+.c nav b{display:block;padding:0 14px 14px;font-size:14px;color:var(--g)}
+.c nav span{display:block;padding:6px 14px}
+.c nav span.here{background:var(--g);color:#fff}
+.c main{min-width:0;padding:18px 22px}
+.c h2{font-size:18px;margin-bottom:2px}
+.c .sub{color:#56615f;margin-bottom:14px}
+.c h3{font-size:13px;margin:18px 0 6px;color:var(--g)}
+.c th{background:var(--tint);font-weight:600;border:1px solid var(--rule);padding:5px 9px;white-space:nowrap}
+.c td{border:1px solid var(--rule);padding:5px 9px}
+.c td.txt,.c th.txt{text-align:left}
+.c tr.sum td{font-weight:700;background:var(--tint)}
+.c .neg{color:#a1301c}
+.c a{color:var(--g)}
+.c button.act{font:inherit;background:#fff;border:1px solid var(--g);color:var(--g);padding:6px 12px;margin-top:14px}
+
+@container (max-width:640px){
+  .a main{padding:12px}.a .slip{padding:18px 14px}.a header{padding:12px 14px}
+  .b .blocks{grid-template-columns:1fr}
+  .b .sizes{grid-template-columns:repeat(3,1fr)}
+  .c .shell{grid-template-columns:1fr}
+  .c nav{display:flex;overflow-x:auto;padding:6px;border-right:0;border-bottom:1px solid var(--rule)}
+  .c nav b{display:none}.c nav span{white-space:nowrap}
+  .c main{padding:12px}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button data-opt="a" aria-pressed="true">A: Sevk fişi</button>
+  <button data-opt="b" aria-pressed="false">B: Raf etiketi</button>
+  <button data-opt="c" aria-pressed="false">C: Defter</button>
+  <span class="gap"></span>
+  <button data-screen="iz" aria-pressed="true">Sipariş izi</button>
+  <button data-screen="urun" aria-pressed="false">Ürün detayı</button>
+  <button id="phone" aria-pressed="false">Telefon genişliği</button>
+</div>
+<p class="note" id="note"></p>
+
+<div class="frame" id="frame">
+
+<!-- A: Sevk fişi -->
+<section class="opt a on" id="a">
+  <header><b>Dokuzuncu Kulvar</b><span>Ürünler</span><span>Satın alma</span><span class="here">Siparişler</span><span>Bekleyenler</span><span>Raporlar</span></header>
+  <main>
+    <div class="screen on" data-s="iz">
+      <div class="slip">
+        <div class="head"><div><h2>Sipariş 1042</h2><p>Pazaryeri A</p></div><span class="stamp">Kargolandı</span></div>
+        <p>1 adet çim saha kramponu, siyah, 42 numara, 2.200,00 TL</p>
+        <h3>Stok</h3>
+        <table><tr><th></th><th>Önce</th><th>Sonra</th></tr><tr><td>Eldeki</td><td>6</td><td>5</td></tr><tr><td>Ayrılan</td><td>1</td><td>0</td></tr></table>
+        <h3>Alacak</h3>
+        <table><tr><td>Pazaryeri A</td><td>+2.200,00</td></tr></table>
+        <h3>Muhasebe</h3>
+        <table><tr><th>Hesap</th><th>Borç</th><th>Alacak</th></tr><tr><td>120 Alıcılar</td><td>2.200,00</td><td></td></tr><tr><td>600 Yurt içi satışlar</td><td></td><td>2.000,00</td></tr><tr><td>391 Hesaplanan KDV</td><td></td><td>200,00</td></tr></table>
+        <h3>Kâr (KDV hariç)</h3>
+        <table><tr><td>Satış</td><td>2.000,00</td></tr><tr><td>Ürün maliyeti</td><td>−1.100,00</td></tr><tr><td>Komisyon</td><td>−330,00</td></tr><tr><td>Kargo</td><td>−80,00</td></tr><tr class="total"><td>Kalan</td><td>490,00 TL</td></tr></table>
+        <div class="time"><span>12:04 sipariş geldi</span><span>12:06 onaylandı</span><span>15:30 kargolandı</span></div>
+        <button class="act">İade al</button>
+      </div>
+    </div>
+    <div class="screen" data-s="urun">
+      <div class="slip wide">
+        <h2>Çim saha kramponu</h2><p>Satılabilir adet, renk ve numaraya göre</p>
+        <h3>Stok</h3>
+        <div class="scroll"><table><tr><th>Renk</th><th>40</th><th>41</th><th>42</th><th>43</th><th>44</th></tr><tr><td>Siyah</td><td>7</td><td>4</td><td>5</td><td class="low">2</td><td class="low">0</td></tr><tr><td>Beyaz</td><td>3</td><td class="low">1</td><td>6</td><td>8</td><td>4</td></tr></table></div>
+        <p style="margin-top:8px;font-size:14px">Siyah 44 tükendi. Bekleyen 3 kişi var.</p>
+        <h3>Siyah 42 hareketleri</h3>
+        <table><tr><th>Hareket</th><th>Adet</th><th>Eldeki</th></tr><tr><td>Sevk, sipariş 1042</td><td>−1</td><td>5</td></tr><tr><td>Sayım farkı</td><td>−1</td><td>6</td></tr><tr><td>Sevk, sipariş 1017</td><td>−1</td><td>7</td></tr><tr><td>Mal kabul</td><td>+4</td><td>8</td></tr><tr><td>Açılış</td><td>+4</td><td>4</td></tr></table>
+        <button class="act">Sayım gir</button>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- B: Raf etiketi -->
+<section class="opt b" id="b">
+  <header><b>Dokuzuncu Kulvar</b><span>Ürünler</span><span>Mal kabul</span><span class="here">Siparişler</span><span>Bekleyenler</span></header>
+  <main>
+    <div class="screen on" data-s="iz">
+      <div class="label"><div><h2>Sipariş 1042, kargolandı</h2><p style="font-size:20px">Çim saha kramponu, siyah. Pazaryeri A, 2.200,00 TL</p></div><div class="big">42</div></div>
+      <div class="blocks">
+        <div class="blk"><h3>Eldeki</h3><div class="jump"><s>6</s> 5</div></div>
+        <div class="blk"><h3>Ayrılan</h3><div class="jump"><s>1</s> 0</div></div>
+        <div class="blk"><h3>Alacak, Pazaryeri A</h3><div class="jump">+2.200</div></div>
+        <div class="blk"><h3>Muhasebe fişi</h3><table><tr><th></th><th>Borç</th><th>Alacak</th></tr><tr><td>120 Alıcılar</td><td>2.200</td><td></td></tr><tr><td>600 Satışlar</td><td></td><td>2.000</td></tr><tr><td>391 KDV</td><td></td><td>200</td></tr></table></div>
+        <div class="blk profit"><h3>Bu siparişten kalan</h3><div class="jump">490,00 TL</div><p style="font-size:18px">2.000 satış, 1.100 maliyet, 330 komisyon, 80 kargo</p></div>
+      </div>
+      <p style="margin-top:12px;font-size:17px">Geldi 12:04, onaylandı 12:06, kargolandı 15:30</p>
+      <button class="act">İade al</button>
+    </div>
+    <div class="screen" data-s="urun">
+      <div class="label"><div><h2>Çim saha kramponu</h2><p style="font-size:20px">Büyük rakam satılabilir adettir</p></div></div>
+      <h3 style="margin-top:14px">Siyah</h3>
+      <div class="sizes"><div class="size"><b>40</b><span>7</span><small></small></div><div class="size"><b>41</b><span>4</span><small></small></div><div class="size"><b>42</b><span>5</span><small></small></div><div class="size low"><b>43</b><span>2</span><small>azaldı</small></div><div class="size none"><b>44</b><span>0</span><small>3 kişi bekliyor</small></div></div>
+      <h3>Beyaz</h3>
+      <div class="sizes"><div class="size"><b>40</b><span>3</span><small></small></div><div class="size low"><b>41</b><span>1</span><small>azaldı</small></div><div class="size"><b>42</b><span>6</span><small></small></div><div class="size"><b>43</b><span>8</span><small></small></div><div class="size"><b>44</b><span>4</span><small></small></div></div>
+      <h3>Siyah 42 hareketleri</h3>
+      <table><tr><td>Sevk, sipariş 1042</td><td>−1</td></tr><tr><td>Sayım farkı</td><td>−1</td></tr><tr><td>Sevk, sipariş 1017</td><td>−1</td></tr><tr><td>Mal kabul</td><td>+4</td></tr><tr><td>Açılış</td><td>+4</td></tr></table>
+      <button class="act">Sayım gir</button>
+    </div>
+  </main>
+</section>
+
+<!-- C: Defter -->
+<section class="opt c" id="c">
+  <div class="shell">
+    <nav><b>Dokuzuncu Kulvar</b><span>Ürünler</span><span>Satın alma</span><span class="here">Siparişler</span><span>Bekleyenler</span><span>Muhasebe</span><span>Raporlar</span></nav>
+    <main>
+      <div class="screen on" data-s="iz">
+        <h2>Sipariş 1042</h2><p class="sub">Pazaryeri A, kargolandı 15:30. 1 adet çim saha kramponu, siyah, 42. Tutar 2.200,00 TL.</p>
+        <h3>Bu sipariş neyi değiştirdi?</h3>
+        <div class="scroll"><table><tr><th>Kayıt</th><th>Önce</th><th>Değişim</th><th>Sonra</th><th class="txt">Kaynak</th></tr><tr><td>Eldeki</td><td>6</td><td class="neg">−1</td><td>5</td><td class="txt"><a href="#">Hareket 318</a></td></tr><tr><td>Ayrılan</td><td>1</td><td class="neg">−1</td><td>0</td><td class="txt"><a href="#">Sipariş 1042</a></td></tr><tr><td>Alacak, Pazaryeri A</td><td>0,00</td><td>+2.200,00</td><td>2.200,00</td><td class="txt"><a href="#">Fiş 204</a></td></tr></table></div>
+        <h3>Fiş 204 ve 205</h3>
+        <div class="scroll"><table><tr><th>Hesap</th><th>Borç</th><th>Alacak</th></tr><tr><td>120 Alıcılar</td><td>2.200,00</td><td></td></tr><tr><td>600 Yurt içi satışlar</td><td></td><td>2.000,00</td></tr><tr><td>391 Hesaplanan KDV</td><td></td><td>200,00</td></tr><tr><td>621 Satılan malın maliyeti</td><td>1.100,00</td><td></td></tr><tr><td>153 Ticari mallar</td><td></td><td>1.100,00</td></tr><tr class="sum"><td>Toplam</td><td>3.300,00</td><td>3.300,00</td></tr></table></div>
+        <h3>Kâr (KDV hariç)</h3>
+        <div class="scroll"><table><tr><th>Satış</th><th>Maliyet</th><th>Komisyon</th><th>Kargo</th><th>Kâr</th></tr><tr class="sum"><td>2.000,00</td><td>1.100,00</td><td>330,00</td><td>80,00</td><td>490,00</td></tr></table></div>
+        <button class="act">İade al</button>
+      </div>
+      <div class="screen" data-s="urun">
+        <h2>Çim saha kramponu</h2><p class="sub">10 varyant. Siyah 44 tükendi, bekleyen 3 kişi var.</p>
+        <div class="scroll"><table><tr><th>Varyant</th><th>Eldeki</th><th>Ayrılan</th><th>Satılabilir</th><th>Kritik sınır</th></tr><tr><td>Siyah 40</td><td>7</td><td>0</td><td>7</td><td>2</td></tr><tr><td>Siyah 41</td><td>5</td><td>1</td><td>4</td><td>2</td></tr><tr><td>Siyah 42</td><td>5</td><td>0</td><td>5</td><td>2</td></tr><tr><td>Siyah 43</td><td>2</td><td>0</td><td class="neg">2</td><td>2</td></tr><tr><td>Siyah 44</td><td>0</td><td>0</td><td class="neg">0</td><td>2</td></tr><tr><td>Beyaz 40</td><td>3</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Beyaz 41</td><td>1</td><td>0</td><td class="neg">1</td><td>2</td></tr><tr><td>Beyaz 42</td><td>6</td><td>0</td><td>6</td><td>2</td></tr><tr><td>Beyaz 43</td><td>8</td><td>0</td><td>8</td><td>2</td></tr><tr><td>Beyaz 44</td><td>4</td><td>0</td><td>4</td><td>2</td></tr></table></div>
+        <h3>Siyah 42 hareketleri</h3>
+        <div class="scroll"><table><tr><th>Hareket</th><th>Adet</th><th>Eldeki</th></tr><tr><td>318, sevk</td><td class="neg">−1</td><td>5</td></tr><tr><td>290, sayım farkı</td><td class="neg">−1</td><td>6</td></tr><tr><td>244, sevk</td><td class="neg">−1</td><td>7</td></tr><tr><td>131, mal kabul</td><td>+4</td><td>8</td></tr><tr><td>12, açılış</td><td>+4</td><td>4</td></tr></table></div>
+        <button class="act">Sayım gir</button>
+      </div>
+    </main>
+  </div>
+</section>
+</div>
+
+<script>
+const notes={
+  a:"A: Her sipariş bir depo fişi gibi yukarıdan aşağı okunur. İlk kez bakan biri zinciri en kolay burada anlar. Bedeli: geniş ekranda yanlar boş kalır.",
+  b:"B: Depoda telefonla, ayaktayken okunsun diye büyük rakam ve büyük düğme. En akılda kalanı bu. Bedeli: muhasebe ve rapor gibi kalabalık ekranlarda yer yetmez.",
+  c:"C: Excel ve muhasebe programı gibi sık tablolar; her satır kaynağına gider. ERP bilen biri için en tanıdık olanı. Bedeli: ilk bakışta en az dikkat çekeni."
+};
+const $=s=>document.querySelectorAll(s);
+function press(sel,el){$(sel).forEach(x=>x.setAttribute('aria-pressed',x===el))}
+function showOpt(id){$('.opt').forEach(x=>x.classList.toggle('on',x.id===id));document.getElementById('note').textContent=notes[id]}
+$('[data-opt]').forEach(b=>b.onclick=()=>{press('[data-opt]',b);showOpt(b.dataset.opt)});
+$('[data-screen]').forEach(b=>b.onclick=()=>{press('[data-screen]',b);$('.screen').forEach(x=>x.classList.toggle('on',x.dataset.s===b.dataset.screen));
+  const menu=b.dataset.screen==='iz'?'Siparişler':'Ürünler';
+  $('.opt header span,.opt nav span').forEach(x=>x.classList.toggle('here',x.textContent===menu))});
+document.getElementById('phone').onclick=e=>{const on=document.getElementById('frame').classList.toggle('phone');e.target.setAttribute('aria-pressed',on)};
+showOpt('a');
+</script>
+</body>
+</html>
