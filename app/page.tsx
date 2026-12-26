@@ -14,7 +14,7 @@ const roleDescriptions: Record<Role, string> = {
 };
 
 export default async function SignInPage() {
-  if (await getRole()) redirect("/orders");
+  if (await getRole()) redirect("/dashboard");
 
   return (
     <main className="px-3 py-8 sm:py-16">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ActionButton } from "@/components/action-form";
 import { FilterLinks, hrefWith, Pager } from "@/components/filters";
 import { Empty, PageHeader } from "@/components/page-header";
@@ -10,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { createSampleOrder } from "@/lib/actions/sales";
 import { dateTime, money } from "@/lib/format";
 import { orderStatusLabels, type OrderStatus } from "@/lib/labels";
-import { pageNumber, param } from "@/lib/params";
+import { lastPage, pageNumber, param } from "@/lib/params";
 import { can } from "@/lib/permissions";
 import { countOrders, listChannels, listOrders } from "@/lib/queries/sales";
 import { requireRole } from "@/lib/session";
@@ -28,6 +29,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
     countOrders(channelId),
     listOrders({ status, channelId, page }),
   ]);
+  if (page > lastPage(total)) redirect(hrefWith("/orders", { status, channel: channelId, page: lastPage(total) }));
 
   return (
     <>

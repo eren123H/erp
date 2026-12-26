@@ -91,6 +91,11 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
               {isNegative(profit.profit) && returns.length > 0 && (
                 <p className="mt-1.5 text-sm text-muted-foreground">İadede komisyon geri döner, gidiş ve dönüş kargosu gider kalır.</p>
               )}
+              {returns.some((item) => item.items.some((line) => line.is_damaged)) && (
+                <p className="mt-1.5 text-sm text-muted-foreground">
+                  Hasarlı dönen ürünün maliyeti bu kâra dahil değildir. 689 hesabında ve <Link href="/reports/returns" className="link">İadeler raporunda</Link> görünür.
+                </p>
+              )}
             </SlipSection>
           )}
           {bank && (

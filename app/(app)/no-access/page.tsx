@@ -10,7 +10,7 @@ export default async function NoAccessPage() {
   return (
     <Slip>
       <h1 className="text-2xl font-bold">Bu ekran {roleLabels[role]} rolüne kapalı</h1>
-      <p className="mt-2">Sağ üstteki “Değiştir” ile başka bir rol seçebilirsiniz.</p>
+      <p className="mt-2">Menünün altındaki “Değiştir” ile başka bir rol seçebilirsiniz.</p>
     </Slip>
   );
 }

@@ -7,13 +7,16 @@ import { ScrollStrip } from "./scroll-strip";
 
 export type NavItem = { href: string; label: string };
 
-/** Üst menü. Telefonda yana kayar, açık olan sekme görünür alana gelir. */
+/** Açık sayılan adres. En uzun eşleşen kazanır: /accounting/payouts, /accounting'i de içerir. */
+export function activeHref(hrefs: string[], pathname: string): string | undefined {
+  return hrefs
+    .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
+/** Bir bölümün sekmeleri. Telefonda yana kayar, açık olan sekme görünür alana gelir. */
 export function Nav({ items, label, className }: { items: NavItem[]; label: string; className?: string }) {
-  const pathname = usePathname();
-  // En uzun eşleşen adres açık sayılır: /accounting/payouts, /accounting'i de içerir.
-  const active = items
-    .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
-    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const active = activeHref(items.map((item) => item.href), usePathname());
 
   return (
     <nav aria-label={label} className={cn("min-w-0", className)}>

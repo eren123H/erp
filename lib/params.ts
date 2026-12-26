@@ -21,5 +21,8 @@ export function pageNumber(params: SearchParams): number {
 
 export const pageSize = 25;
 
+/** Kayıt sayısına göre son sayfanın numarası. Boş liste de bir sayfadır. */
+export const lastPage = (total: number) => Math.max(1, Math.ceil(total / pageSize));
+
 /** Sayfalanmayan listelerde gösterilen en yeni kayıt sayısı. */
 export const listLimit = 100;

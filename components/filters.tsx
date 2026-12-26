@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { listLimit, pageSize } from "@/lib/params";
+import { lastPage, listLimit } from "@/lib/params";
 import { cn } from "@/lib/utils";
 import { ScrollStrip } from "./scroll-strip";
 
@@ -46,7 +46,7 @@ export function LimitNote({ rows }: { rows: unknown[] }) {
 }
 
 export function Pager({ page, total, hrefFor }: { page: number; total: number; hrefFor: (page: number) => string }) {
-  const last = Math.max(1, Math.ceil(total / pageSize));
+  const last = lastPage(total);
   if (last === 1) return null;
   return (
     <nav aria-label="Sayfalar" className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -54,7 +54,7 @@ export function Pager({ page, total, hrefFor }: { page: number; total: number; h
         {total} kayıt, sayfa {page}/{last}
       </p>
       <div className="flex gap-4">
-        {page > 1 && <Link className="link py-1" href={hrefFor(Math.min(page - 1, last))}>Önceki</Link>}
+        {page > 1 && <Link className="link py-1" href={hrefFor(page - 1)}>Önceki</Link>}
         {page < last && <Link className="link py-1" href={hrefFor(page + 1)}>Sonraki</Link>}
       </div>
     </nav>

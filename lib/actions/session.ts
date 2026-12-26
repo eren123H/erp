@@ -8,7 +8,7 @@ export async function signIn(form: FormData) {
   const role = form.get("role");
   if (!isRole(role)) redirect("/");
   await setRole(role);
-  redirect(role === "warehouse" ? "/orders?status=approved" : role === "accounting" ? "/accounting" : "/orders");
+  redirect("/dashboard");
 }
 
 export async function signOut() {

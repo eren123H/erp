@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { param } from "@/lib/params";
+import { lastPage, param } from "@/lib/params";
 import { getProduct, listMovements } from "@/lib/queries/products";
 import { listPurchaseOrderLines, listPurchaseOrders } from "@/lib/queries/purchasing";
 import { listStock, reportsFor } from "@/lib/queries/reports";
@@ -116,4 +116,8 @@ test("rapor, role göstermeyeceği tutarı vaat etmez", () => {
 test("adresteki sıfır baytı veritabanına gitmez", () => {
   expect(param({ status: "new\0" }, "status")).toBe("new");
   expect(param({ q: ["\0a", "b"] }, "q")).toBe("a");
+});
+
+test("son sayfa kayıt sayısından bulunur, boş liste de bir sayfadır", () => {
+  expect([0, 1, 25, 26, 250].map(lastPage)).toEqual([1, 1, 1, 2, 10]);
 });

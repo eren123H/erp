@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { compareSizes, money, parseMoney, percent, signed, signedMoney } from "@/lib/format";
+import { niceTicks } from "@/lib/chart";
+import { compareSizes, money, moneyParts, parseMoney, percent, signed, signedMoney, wholeMoney } from "@/lib/format";
 
 describe("para biçimi", () => {
   test.each([
@@ -39,4 +40,30 @@ test("bedenler raftaki sırayla dizilir", () => {
   expect(["XL", "S", "L", "M"].sort(compareSizes)).toEqual(["S", "M", "L", "XL"]);
   expect(["44", "40", "42"].sort(compareSizes)).toEqual(["40", "42", "44"]);
   expect(["5 numara", "4 numara"].sort(compareSizes)).toEqual(["4 numara", "5 numara"]);
+});
+
+test("büyük yazılan tutar ikiye bölünür, kuruş kaybolmaz", () => {
+  expect(moneyParts("130871.16")).toEqual(["130.871", ",16"]);
+  expect(moneyParts("-0.50")).toEqual(["−0", ",50"]);
+  expect(moneyParts("0")).toEqual(["0", ",00"]);
+});
+
+test("tam lira yazılan tutar kesilmez, yuvarlanır", () => {
+  expect(wholeMoney("5224.99")).toBe("5.225");
+  expect(wholeMoney("122562.85")).toBe("122.563");
+  expect(wholeMoney("-2723.35")).toBe("−2.723");
+  expect(wholeMoney("-0.40")).toBe("0");
+  expect(wholeMoney("0")).toBe("0");
+  // number olsaydı son basamak kayardı
+  expect(wholeMoney("90071992547409930.50")).toBe("90.071.992.547.409.931");
+});
+
+test("grafiğin çizgileri yuvarlak sayılardır ve bütün değerleri kapsar", () => {
+  expect(niceTicks([7663, 85])).toEqual([0, 2000, 4000, 6000, 8000]);
+  expect(niceTicks([37500, 9000])).toEqual([0, 10000, 20000, 30000, 40000]);
+  expect(niceTicks([5, 1])).toEqual([0, 2, 4, 6]);
+  expect(niceTicks([1])).toEqual([0, 1]);
+  expect(niceTicks([9, 2])).toEqual([0, 5, 10]);
+  expect(niceTicks([])).toEqual([0, 1]);
+  expect(niceTicks([4000, -700])).toEqual([-2000, 0, 2000, 4000]);
 });

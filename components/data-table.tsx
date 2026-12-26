@@ -1,6 +1,7 @@
+import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 
-export type Column<T> = { title: string; isNumber?: boolean; cell: (row: T) => React.ReactNode };
+export type Column<T> = { title: string; isNumber?: boolean; className?: string; cell: (row: T) => React.ReactNode };
 
 /** Sütun listesinden tablo. Rol görmemeliyse sütun listeye hiç eklenmez. */
 export function DataTable<T>({ rows, columns, rowKey }: { rows: T[]; columns: Column<T>[]; rowKey: (row: T) => React.Key }) {
@@ -9,7 +10,7 @@ export function DataTable<T>({ rows, columns, rowKey }: { rows: T[]; columns: Co
       <TableHeader>
         <TableRow>
           {columns.map((column) => (
-            <TableHead key={column.title} className={column.isNumber ? "num" : undefined}>{column.title}</TableHead>
+            <TableHead key={column.title} className={cn(column.isNumber && "num", column.className)}>{column.title}</TableHead>
           ))}
         </TableRow>
       </TableHeader>
@@ -17,7 +18,7 @@ export function DataTable<T>({ rows, columns, rowKey }: { rows: T[]; columns: Co
         {rows.map((row) => (
           <TableRow key={rowKey(row)}>
             {columns.map((column) => (
-              <TableCell key={column.title} className={column.isNumber ? "num" : undefined}>{column.cell(row)}</TableCell>
+              <TableCell key={column.title} className={cn(column.isNumber && "num", column.className)}>{column.cell(row)}</TableCell>
             ))}
           </TableRow>
         ))}

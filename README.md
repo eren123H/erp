@@ -2,7 +2,7 @@
 
 Spor giyim ve ayakkabı satan bir e-ticaret firması için küçük ama uçtan uca çalışan bir ERP. ERP, firmanın stok, satış, satın alma ve muhasebesini tek veritabanında birleştiren programdır.
 
-Asıl fikir **İz ekranı**: Bir siparişi kargoladığında o siparişin stokta, müşteri alacağında, muhasebede ve kârda neyi değiştirdiğini önceki ve sonraki haliyle tek sayfada görürsün. Her satır kendi kaydına götürür.
+Asıl fikir **İz ekranı**: Bir siparişi kargoladığında o siparişin stokta, müşteri alacağında, muhasebede ve kârda neyi değiştirdiğini tek sayfada görürsün. Stok ve alacak önceki ve sonraki haliyle, kâr ve muhasebe fişleri kalem kalem görünür. Stok, alacak ve fiş satırları kendi kaydına götürür.
 
 Portföy projesidir. Firma, müşteri, kanal ve bütün rakamlar uydurmadır.
 
@@ -11,12 +11,12 @@ Portföy projesidir. Firma, müşteri, kanal ve bütün rakamlar uydurmadır.
 ## İki dakikada dene
 
 1. [Siteyi aç](https://dokuzuncu-kulvar-erp.vercel.app), giriş ekranında **Yönetici** rolünü seç. Şifre yok.
-2. Siparişler ekranında **Örnek sipariş getir**'e bas. Pazaryerinden sipariş gelmiş gibi olur.
+2. Açılan **Panel** ekranında **Örnek sipariş getir**'e bas. Pazaryerinden sipariş gelmiş gibi olur.
 3. **Onayla**: ürün bu müşteriye ayrılır, stok henüz düşmez.
 4. **Kargola**: stok düşer, üç muhasebe fişi yazılır, siparişin kârı ortaya çıkar. Hepsi aynı ekranda.
 5. **İade al** ile geri dönüşü dene; komisyonun geri geldiğini, iki kargonun gider kaldığını gör.
 
-Sağ üstteki **Değiştir** ile başka bir role geçebilirsin. Depo maliyeti görmez, Satış kargolayamaz, bankaya yatan parayı yalnızca Muhasebe girer. Denediklerin her gece 03.00 ile 04.00 arasında silinir, demo başlangıç haline döner.
+Menünün altındaki **Değiştir** ile başka bir role geçebilirsin. Depo maliyeti görmez, Satış kargolayamaz, bankaya yatan parayı yalnızca Muhasebe girer. Denediklerin her gece 03.00 ile 04.00 arasında silinir, demo başlangıç haline döner.
 
 ## Örnek sipariş
 
