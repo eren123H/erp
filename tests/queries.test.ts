@@ -1,10 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { lastPage, param } from "@/lib/params";
+import { getPayout, getTrialBalanceCheck } from "@/lib/queries/accounting";
 import { getProduct, listMovements } from "@/lib/queries/products";
 import { listPurchaseOrderLines, listPurchaseOrders } from "@/lib/queries/purchasing";
 import { listStock, reportsFor } from "@/lib/queries/reports";
 import { listReadyForPurchaseOrder, listWaitlist } from "@/lib/queries/sales";
-import { newVariant, testDb } from "./helpers";
+import { newVariant, openStock, testDb } from "./helpers";
+import { complete, newChannel, sellAndShip } from "./sales-helpers";
 
 const db = testDb();
 const app = globalThis as unknown as { pool?: { end: () => Promise<void> } };
@@ -12,6 +14,21 @@ beforeAll(() => {
   process.env.DATABASE_URL = db.pool.options.connectionString;
 });
 afterAll(() => app.pool?.end());
+
+test("hiç kayıt yokken mizan tutuyor görünür", async () => {
+  expect(await getTrialBalanceCheck()).toMatchObject({ is_balanced: true, is_stock_matching: true, stock_value: "0" });
+});
+
+test("tutarı sıfır olan hakediş fişsiz açılır", async () => {
+  // Kesintisi olmayan kendi sitesi: para hiç yatmadıysa yazılacak fiş de yoktur.
+  const channel = await newChannel(db, { marketplace: false, commission: 0, shipping: 0 });
+  const variant = await newVariant(db);
+  await openStock(db, variant, 1);
+  await complete(db, await sellAndShip(db, channel, [[variant, 1]]));
+  const expected = await db.value<string>("select expected from payout_due where channel_id = $1", [channel]);
+  const payout = await db.value<number>("select create_payout($1, 0, $2, 'accounting')", [channel, expected]);
+  expect(await getPayout(payout)).toMatchObject({ id: payout, paid_amount: "0.00", journal_entry_id: null });
+});
 
 test("bekleyenler yalnızca malı getiren satın almada 'ürünü geldi' diye görünür", async () => {
   const variant = await newVariant(db);

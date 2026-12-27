@@ -140,8 +140,9 @@ export const traceReservations = (orderId: number) =>
     [orderId],
   );
 
+/** journal_entry_id: tutarı sıfır olan hakedişin fişi yoktur. */
 export type ReceivableTrace = {
-  journal_entry_id: number;
+  journal_entry_id: number | null;
   payout_id: number | null;
   kind: JournalKind;
   before: string;
@@ -152,7 +153,7 @@ export type ReceivableTrace = {
 export const traceReceivable = (orderId: number) =>
   query<ReceivableTrace>(
     `select journal_entry_id, payout_id, kind, before, change, after
-       from receivable_history where sales_order_id = $1 order by journal_entry_id`,
+       from receivable_history where sales_order_id = $1 order by occurred_at, journal_entry_id`,
     [orderId],
   );
 

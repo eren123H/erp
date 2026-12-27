@@ -38,6 +38,9 @@ export function percent(value: string | null): string {
   return text.startsWith("-") ? `−%${text.slice(1).replace(".", ",")}` : `%${text.replace(".", ",")}`;
 }
 
+/** "18.00" → "18", "21.50" → "21,5" (oran kutusunun ilk değeri) */
+export const rateInput = (value: string) => percent(value).slice(1);
+
 export const isNegative = (value: string) => value.startsWith("-") && /[1-9]/.test(value);
 export const isZero = (value: string) => !/[1-9]/.test(value);
 
@@ -68,11 +71,14 @@ export function parseMoney(input: string): string | null {
 /** "1688.00" → "1688,00" (tutar kutusunun ilk değeri) */
 export const moneyInput = (value: string) => value.replace(".", ",");
 
-const letterSizes = ["XS", "S", "M", "L", "XL", "XXL"];
+const letterSizes = ["XXXS", "XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL", "4XL", "5XL", "6XL"];
+/** "2XL" ile "XXL", "3xs" ile "XXXS" aynı bedendir. */
+const sizeRank = (size: string) =>
+  letterSizes.indexOf(size.toUpperCase().replace(/^([23])X(?=[SL]$)/, (_, count) => "X".repeat(Number(count))));
 
 /** Bedenleri rafta durduğu sırayla dizer: 40, 41, 42 … S, M, L, XL */
 export function compareSizes(a: string, b: string): number {
-  const [ia, ib] = [letterSizes.indexOf(a), letterSizes.indexOf(b)];
+  const [ia, ib] = [sizeRank(a), sizeRank(b)];
   if (ia >= 0 && ib >= 0) return ia - ib;
   return a.localeCompare(b, "tr", { numeric: true });
 }

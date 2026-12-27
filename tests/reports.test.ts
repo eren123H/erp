@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import { testDb } from "./helpers";
+import { markDemo, testDb } from "./helpers";
 
 const db = testDb();
 beforeAll(async () => {
+  await markDemo(db);
   await db.rows("select reset_demo()");
 }, 60_000);
 
@@ -84,6 +85,13 @@ describe("demo verisi", () => {
     await db.rows("select reset_demo()");
     expect(await fingerprint()).toEqual(before);
   });
+});
+
+test("her demo varyantının barkodu ve stok kodu vardır", async () => {
+  expect(await count("product_variants where barcode is null or sku is null")).toBe(0);
+  // 2 ile başlayan EAN-13 mağaza içi kullanıma ayrılmıştır: gerçek bir ürünün barkodu olamaz.
+  expect(await count("product_variants where barcode !~ '^2[0-9]{12}$'")).toBe(0);
+  expect(await db.value("select barcode from product_variants where id = 1")).toBe("2900000000018");
 });
 
 describe("raporlar", () => {

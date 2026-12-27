@@ -1,15 +1,20 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { can, isRole, type Permission, type Role } from "./permissions";
+import { canPickRole } from "./settings";
 
 const cookieName = "role";
 
-/** Demo girişi: şifre yok, ziyaretçinin seçtiği rol çerezde durur. */
-export async function getRole(): Promise<Role | null> {
+/**
+ * Demo girişi: şifre yok, ziyaretçinin seçtiği rol çerezde durur. Çerezi herkes elle yazabileceği
+ * için demo olmayan veritabanında hiç dikkate alınmaz.
+ */
+export const getRole = cache(async (): Promise<Role | null> => {
   const value = (await cookies()).get(cookieName)?.value;
-  return isRole(value) ? value : null;
-}
+  return isRole(value) && (await canPickRole()) ? value : null;
+});
 
 export async function setRole(role: Role) {
   (await cookies()).set(cookieName, role, {

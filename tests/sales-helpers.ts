@@ -7,8 +7,8 @@ export async function newChannel(
 ) {
   return db.value<number>(
     `insert into channels (name, is_marketplace, commission_rate, withholding_rate, shipping_fee, service_vat_rate)
-     values ('Kanal ' || gen_random_uuid(), $1, $2, $3, $4, 20) returning id`,
-    [options.marketplace ?? true, options.commission ?? 18, options.withholding ?? 1, options.shipping ?? 96],
+     values ('Kanal ' || left(gen_random_uuid()::text, 18), $1, $2, $3, $4, 20) returning id`,
+    [options.marketplace ?? true, options.commission ?? 18, options.withholding ?? (options.marketplace === false ? 0 : 1), options.shipping ?? 96],
   );
 }
 

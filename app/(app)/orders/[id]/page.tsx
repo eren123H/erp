@@ -167,7 +167,8 @@ function Actions({ order, lines, role }: { order: Order; lines: OrderLine[]; rol
     <>
       {missing.length > 0 && (
         <p className="mt-5 border-l-4 border-destructive pl-3">
-          Bu sipariş şu an onaylanamaz. {missing.map((line) => `${line.label}: satılabilir ${Math.max(line.available, 0)}, istenen ${line.quantity}.`).join(" ")}
+          Bu sipariş şu an onaylanamaz. {missing.map((line) => `${line.label}: satılabilir ${Math.max(line.available, 0)}, istenen ${line.quantity}.`).join(" ")}{" "}
+          Mal kabul yapılınca ya da ürün sayfasından açılış stoku girilince onaylanabilir.
         </p>
       )}
       {buttons.length > 0 && <div className="mt-5 flex flex-wrap items-center gap-2">{buttons}</div>}

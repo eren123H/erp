@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
-import { entryLines, newVariant, openStock, stock, testDb } from "./helpers";
+import { beforeAll, describe, expect, test } from "vitest";
+import { entryLines, markDemo, newVariant, openStock, stock, testDb } from "./helpers";
 import { approve, cancel, complete, giveBack, newChannel, newCustomer, newSale, profit, sellAndShip, ship, status } from "./sales-helpers";
 
 const db = testDb();
@@ -333,12 +333,16 @@ describe("bekleyen müşteriler", () => {
 });
 
 describe("pazaryeri örnek siparişi", () => {
+  const demo = testDb(); // örnek sipariş yalnızca demoda açılır
+  beforeAll(() => markDemo(demo));
+
   test("yeni durumda, satılabilir ürünle gelir", async () => {
-    await newChannel(db);
-    await openStock(db, await newVariant(db), 5);
-    const id = await db.value<number>("select create_sample_order()");
-    expect(await status(db, id)).toBe("new");
-    await approve(db, id);
+    await newChannel(demo);
+    await newCustomer(demo);
+    await openStock(demo, await newVariant(demo), 5);
+    const id = await demo.value<number>("select create_sample_order()");
+    expect(await status(demo, id)).toBe("new");
+    await approve(demo, id);
   });
 });
 

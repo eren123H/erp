@@ -108,7 +108,7 @@ export const getTrialBalanceCheck = () =>
                     coalesce(sum(debit_balance), 0) as debit_balance, coalesce(sum(credit_balance), 0) as credit_balance
                from trial_balance) t,
             (select coalesce(sum(debit - credit), 0) as goods_balance from journal_lines where account_code = '153') g,
-            (select sum(stock_value) as stock_value from variant_stock) s`,
+            (select coalesce(sum(stock_value), 0) as stock_value from variant_stock) s`,
   );
 
 export type DueChannel = { channel_id: number; channel: string; item_count: number; expected: string };
@@ -155,12 +155,13 @@ const payoutSql = `
 
 export const listPayouts = () => query<Payout>(`${payoutSql} order by p.id desc limit $1`, [listLimit]);
 
+/** journal_entry_id: tutarı sıfır olan hakedişin fişi yoktur. */
 export const getPayout = (id: number) =>
-  queryOne<Payout & { actor: Role; journal_entry_id: number }>(
+  queryOne<Payout & { actor: Role; journal_entry_id: number | null }>(
     `select x.*, p.actor, e.id as journal_entry_id
        from (${payoutSql} where p.id = $1) x
        join payouts p on p.id = x.id
-       join journal_entries e on e.payout_id = x.id`,
+       left join journal_entries e on e.payout_id = x.id`,
     [id],
   );
 

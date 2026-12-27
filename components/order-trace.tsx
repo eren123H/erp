@@ -95,7 +95,7 @@ export function ReceivableTraceTable({ rows }: { rows: ReceivableTrace[] }) {
         const label = journalKindLabels[row.kind];
         return (
           <ChangeRow
-            key={row.journal_entry_id}
+            key={row.payout_id ? `payout-${row.payout_id}` : row.journal_entry_id}
             name="Alacak"
             isNameRedundant
             before={money(row.before)}

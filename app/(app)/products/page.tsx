@@ -41,6 +41,8 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   return (
     <>
       <PageHeader title="Ürünler" description="Satılabilir adet, eldekinden onaylı siparişlere ayrılanlar düşülünce kalandır.">
+        {can(role, "stock.adjust") && <Button asChild variant="outline"><Link href="/products/count">Sayım yükle</Link></Button>}
+        {can(role, "products.edit") && <Button asChild variant="outline"><Link href="/products/import">Dosyadan yükle</Link></Button>}
         {can(role, "products.edit") && (
           <FormDialog
             action={createProduct}
@@ -79,7 +81,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
         </form>
 
         {products.length === 0 ? (
-          <Empty>Bu filtreye uyan ürün yok.</Empty>
+          <Empty>{isFiltered ? "Bu filtreye uyan ürün yok." : can(role, "products.edit") ? "Henüz ürün yok. Tek tek ekleyin ya da hepsini dosyadan yükleyin." : "Henüz ürün yok. Ürünleri Yönetici ekler."}</Empty>
         ) : (
           <Table className="text-[0.9375rem]">
             <TableHeader>

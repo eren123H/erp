@@ -15,6 +15,7 @@ import { lastPage, pageNumber, param } from "@/lib/params";
 import { can } from "@/lib/permissions";
 import { countOrders, listChannels, listOrders } from "@/lib/queries/sales";
 import { requireRole } from "@/lib/session";
+import { isDemo } from "@/lib/settings";
 
 export const metadata: Metadata = { title: "Siparişler" };
 
@@ -24,7 +25,8 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
   const status = param(params, "status");
   const channelId = param(params, "channel");
   const page = pageNumber(params);
-  const [channels, counts, { rows, total }] = await Promise.all([
+  const [demo, channels, counts, { rows, total }] = await Promise.all([
+    isDemo(),
     listChannels(),
     countOrders(channelId),
     listOrders({ status, channelId, page }),
@@ -40,8 +42,8 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
         }>
         {can(role, "orders.edit") && (
           <>
-            <ActionButton action={createSampleOrder}>Örnek sipariş getir</ActionButton>
-            <Button asChild variant="outline"><Link href="/orders/new">Sipariş gir</Link></Button>
+            {demo && <ActionButton action={createSampleOrder}>Örnek sipariş getir</ActionButton>}
+            <Button asChild variant={demo ? "outline" : "default"}><Link href="/orders/new">Sipariş gir</Link></Button>
           </>
         )}
       </PageHeader>
@@ -74,7 +76,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
         </div>
 
         {rows.length === 0 ? (
-          <Empty>Bu filtreye uyan sipariş yok.</Empty>
+          <Empty>{status || channelId ? "Bu filtreye uyan sipariş yok." : "Henüz sipariş yok."}</Empty>
         ) : (
           <Table className="text-[0.9375rem]">
             <TableHeader>

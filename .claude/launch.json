@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "erp", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:local"], "port": 3000 }
+    { "name": "erp", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:local"], "port": 3000 },
+    { "name": "erp-bos", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:local", "--", "--empty"], "port": 3000 }
   ]
 }

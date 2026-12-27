@@ -24,7 +24,9 @@ export default async function PayoutPage({ params }: PageProps<"/accounting/payo
       <h1 className="text-2xl font-bold">Hakediş {payout.id}</h1>
       <p className="mt-1">
         {payout.channel}, {dateTime(payout.paid_at)}, {actorLabels[payout.actor]},{" "}
-        <Link className="link" href={`/accounting/entries/${payout.journal_entry_id}`}>fiş {payout.journal_entry_id}</Link>
+        {payout.journal_entry_id
+          ? <Link className="link" href={`/accounting/entries/${payout.journal_entry_id}`}>fiş {payout.journal_entry_id}</Link>
+          : "tutar 0 olduğu için fişi yok"}
       </p>
       <dl className="mt-5 grid max-w-md grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-lg tabular-nums">
         <dt>Yatması gereken</dt>

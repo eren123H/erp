@@ -17,6 +17,7 @@ const permissions = {
   "accounting.view": ["admin", "accounting"],
   "accounting.edit": ["accounting"],
   "cost.view": ["admin", "accounting"],
+  "settings.edit": ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof permissions;

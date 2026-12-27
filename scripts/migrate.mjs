@@ -51,10 +51,12 @@ export async function migrate(connectionString) {
   return applied;
 }
 
+/** Boş veritabanını demo yapar, demoyu başa döndürür. İçinde gerçek kayıt varsa veritabanı reddeder. */
 export async function resetDemo(connectionString) {
   const client = new pg.Client({ connectionString });
   await client.connect();
   try {
+    await client.query("update app_settings set is_demo = true");
     await client.query("select reset_demo()");
   } finally {
     await client.end();

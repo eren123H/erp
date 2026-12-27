@@ -5,13 +5,14 @@ import {
   listRecentOrders, listReturnReasons, listShoeSizes, listTopProducts, listWaiting, metricsOf, parsePeriod, periods,
   type MetricKey, type Period,
 } from "@/lib/queries/dashboard";
-import { newVariant, openStock, testDb } from "./helpers";
+import { markDemo, newVariant, openStock, testDb } from "./helpers";
 import { newChannel, newSale } from "./sales-helpers";
 
 const db = testDb();
 const app = globalThis as unknown as { pool?: { end: () => Promise<void> } };
 beforeAll(async () => {
   process.env.DATABASE_URL = db.pool.options.connectionString;
+  await markDemo(db);
   await db.rows("select reset_demo()");
 });
 afterAll(() => app.pool?.end());

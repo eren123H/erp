@@ -51,8 +51,14 @@ export async function call<T = null>(name: string, args: unknown[]): Promise<T> 
  * P0001) olduğu gibi gösterilir; teknik hatalar sunucu günlüğüne yazılır.
  */
 export function userMessage(error: unknown): string {
-  const { code, message } = error as { code?: string; message?: string };
+  const { code, message, constraint } = error as { code?: string; message?: string; constraint?: string };
   if (code === "P0001" && message) return message;
+  if (constraint === "product_variants_barcode_key") return "Bu barkod başka bir üründe kayıtlı.";
+  if (constraint === "product_variants_sku_key") return "Bu stok kodu başka bir üründe kayıtlı.";
+  if (constraint === "products_name_key" || constraint === "products_same_name") return "Bu adda bir ürün zaten var.";
+  if (constraint === "product_variants_product_id_color_size_key" || constraint === "product_variants_same_variant") {
+    return "Bu renk ve beden bu üründe zaten var.";
+  }
   if (code === "23505") return "Bu kayıt zaten var.";
   if (code === "23502" || code === "23503") return "Seçilen kayıt bulunamadı. Sayfayı yenileyip tekrar deneyin.";
   if (code === "23514" || code === "22003") return "Girilen değerlerden biri geçerli değil.";

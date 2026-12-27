@@ -6,6 +6,8 @@ import { ChannelDonut, Legend, SizeBars, Swatch, TrendCard } from "@/components/
 import { DataTable, type Column } from "@/components/data-table";
 import { hrefWith } from "@/components/filters";
 import { Empty, PageHeader } from "@/components/page-header";
+import { SetupSteps } from "@/components/setup-steps";
+import { Slip } from "@/components/slip";
 import { OrderStatusText } from "@/components/status";
 import { createSampleOrder } from "@/lib/actions/sales";
 import { channelColor } from "@/lib/chart";
@@ -20,7 +22,9 @@ import {
   type Balances, type ChannelShare, type IncomingOrder, type LowVariant, type OpenWork, type Period, type RecentOrder,
   type TopProduct, type WaitingVariant,
 } from "@/lib/queries/dashboard";
+import { getSetup } from "@/lib/queries/settings";
 import { requireRole } from "@/lib/session";
+import { isDemo } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Panel" };
@@ -159,6 +163,17 @@ function BalanceList({ balances }: { balances: Balances }) {
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const role = await requireRole();
+  const setup = await getSetup();
+  if (!setup.has_order) {
+    return (
+      <Slip>
+        <h1 className="text-2xl font-bold">Üç adımda kurulum</h1>
+        <p className="mt-1 mb-3 text-muted-foreground">Sipariş girilince panel burada açılır.</p>
+        <SetupSteps setup={setup} role={role} />
+      </Slip>
+    );
+  }
+
   const period = parsePeriod(param(await searchParams, "days"));
   const lens = lensFor(role);
   const canSeeIncoming = can(role, "purchasing.view");
@@ -166,8 +181,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // Son kutu role göre: muhasebeyi görene para, satışa bekleyen müşteri, depoya yoldaki mal.
   const lastPanel = canSeeAccounting ? "money" : can(role, "waitlist.edit") ? "waiting" : "incoming";
 
-  const [metrics, buckets, costs, channels, work, due, products, sizes, reasons, topReturned, orders, shelf, balances, waiting, incoming] =
+  const [demo, metrics, buckets, costs, channels, work, due, products, sizes, reasons, topReturned, orders, shelf, balances, waiting, incoming] =
     await Promise.all([
+      isDemo(),
       listMetrics(period, lens),
       listBuckets(period, lens),
       can(role, "cost.view") ? getCostSplit(period) : [],
@@ -196,7 +212,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         description={`${dayName(new Date())}. Rakamlar son ${label} için${hasChange ? `, oklar önceki ${label} ile karşılaştırır` : ""}.`}
       >
         <PeriodLinks period={period} />
-        {can(role, "orders.edit") && <ActionButton action={createSampleOrder}>Örnek sipariş getir</ActionButton>}
+        {demo && can(role, "orders.edit") && <ActionButton action={createSampleOrder}>Örnek sipariş getir</ActionButton>}
       </PageHeader>
 
       <div className="grid gap-3 @2xl:grid-cols-2 @min-[60rem]:grid-cols-12 @min-[60rem]:gap-4 *:min-w-0">

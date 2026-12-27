@@ -2,7 +2,8 @@
 
 import { call, queryOne } from "../db";
 import type { ReturnReason } from "../labels";
-import { id, integer, lines, numberedFields, oneOf, text } from "./input";
+import { can } from "../permissions";
+import { fee, id, integer, lines, numberedFields, oneOf, optional, rate, text } from "./input";
 import { InputError, run, type ActionResult } from "./run";
 
 type Previous = ActionResult | null;
@@ -23,9 +24,16 @@ export async function createSampleOrder() {
 
 export async function createOrder(_: Previous, form: FormData) {
   return run("orders.edit", async (role) => {
+    // Boş bırakılan fiyat ve kesinti gönderilmez; veritabanı üründeki ve kanaldakini kullanır.
+    const commission = optional(form, "commission_rate", () => rate(form, "commission_rate", "Komisyon oranı"));
+    const shipping = optional(form, "shipping_fee", () => fee(form, "shipping_fee", "Kargo bedeli"));
+    if ((commission !== null || shipping !== null) && !can(role, "settings.edit")) {
+      throw new InputError("Kesintiyi yalnızca yönetici değiştirebilir.");
+    }
+    const items = lines(form, false).map((line) => (commission === null ? line : { ...line, commission_rate: commission }));
     const row = await queryOne<{ id: number }>(
-      "select create_sales_order($1, customer_id_for($2, $3), $4, $5) as id",
-      [id(form, "channel_id"), ...customer(form), JSON.stringify(lines(form, false)), role],
+      "select create_sales_order($1, customer_id_for($2, $3), $4, $5, now(), $6) as id",
+      [id(form, "channel_id"), ...customer(form), JSON.stringify(items), role, shipping],
     );
     return { message: `Sipariş ${row!.id} kaydedildi.`, href: `/orders/${row!.id}` };
   });

@@ -10,7 +10,7 @@ import { LimitNote } from "@/components/filters";
 import { SizeGrid } from "@/components/size-grid";
 import { Sheet } from "@/components/slip";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { addVariant, recordCount, recordDamage, recordOpening, reverseMovement, updateProduct, updateReorderLevel } from "@/lib/actions/stock";
+import { addVariant, recordCount, recordDamage, recordOpening, reverseMovement, updateProduct, updateReorderLevel, updateVariantCodes } from "@/lib/actions/stock";
 import { dateTime, money, percent, signed } from "@/lib/format";
 import { actorLabels, movementLabels } from "@/lib/labels";
 import { param, recordId } from "@/lib/params";
@@ -53,6 +53,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
                 <InputField name="color" label="Renk" required maxLength={30} />
                 <InputField name="size" label="Beden" required maxLength={15} />
               </div>
+              <CodeFields />
               <InputField name="reorder_level" label="Kritik sınır" type="number" min={0} max={10000} defaultValue={3} required />
             </FormDialog>
           </>
@@ -71,6 +72,13 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
   );
 }
 
+const CodeFields = ({ variant }: { variant?: VariantStock }) => (
+  <div className="grid gap-4 sm:grid-cols-2">
+    <InputField name="barcode" label="Barkod (isteğe bağlı)" defaultValue={variant?.barcode ?? ""} maxLength={60} />
+    <InputField name="sku" label="Stok kodu (isteğe bağlı)" defaultValue={variant?.sku ?? ""} maxLength={40} />
+  </div>
+);
+
 /** movementId: İz ekranından ya da fişten gelindiyse işaretlenecek hareket. */
 async function VariantPanel({ variant, role, movementId }: { variant: VariantStock; role: Role; movementId: number }) {
   const showCost = can(role, "cost.view");
@@ -79,11 +87,16 @@ async function VariantPanel({ variant, role, movementId }: { variant: VariantSto
     listMovements(variant.id, can(role, "purchasing.view")),
     showCost ? getVariantCost(variant.id) : undefined,
   ]);
+  // Geri alınan açılış sayılmaz: doğrusu yeniden girilebilsin.
+  const hasMovement = movements.some((movement) => movement.is_active);
   const variantId = <input type="hidden" name="variant_id" value={variant.id} />;
 
   return (
     <Sheet>
       <h2 className="text-xl font-bold">{variant.color}, {variant.size}</h2>
+      <p className="text-sm text-muted-foreground tabular-nums">
+        {variant.barcode ? `Barkod ${variant.barcode}` : "Barkod yok"}{variant.sku && `, stok kodu ${variant.sku}`}
+      </p>
       <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-4 gap-y-3 tabular-nums">
         <Fact label="Eldeki" value={variant.on_hand} />
         <Fact label="Ayrılan" value={variant.reserved} />
@@ -102,7 +115,7 @@ async function VariantPanel({ variant, role, movementId }: { variant: VariantSto
       )}
 
       <div className="mt-4 flex flex-wrap gap-2">
-        {canAdjust && movements.length > 0 && (
+        {canAdjust && hasMovement && (
           <>
             <FormDialog action={recordCount} trigger="Sayım gir" title={`Sayım: ${variant.color}, ${variant.size}`} description={`Programda ${variant.on_hand} adet görünüyor. Rafta kaç tane saydınız? Farkı program hesaplar.`} submit="Sayımı kaydet">
               {variantId}
@@ -120,13 +133,17 @@ async function VariantPanel({ variant, role, movementId }: { variant: VariantSto
         )}
         {can(role, "products.edit") && (
           <>
-            {movements.length === 0 && (
+            {!hasMovement && (
               <FormDialog action={recordOpening} trigger="Açılış stoku gir" triggerVariant="default" title={`Açılış stoku: ${variant.color}, ${variant.size}`} description="ERP’ye geçerken rafta zaten duran ürünler için. Sonradan gelenler mal kabulle girer." submit="Açılışı kaydet">
                 {variantId}
                 <InputField name="quantity" label="Adet" type="number" inputMode="numeric" min={1} max={100000} required />
                 <InputField name="unit_cost" label="Birim maliyet (TL, KDV hariç)" inputMode="decimal" placeholder="1.100,00" required />
               </FormDialog>
             )}
+            <FormDialog action={updateVariantCodes} trigger="Barkod" triggerVariant="ghost" title={`Barkod: ${variant.color}, ${variant.size}`} description="Dosyadan yüklenen sayım ve ürünler bu kodlarla eşleşir." submit="Kaydet">
+              {variantId}
+              <CodeFields variant={variant} />
+            </FormDialog>
             <FormDialog action={updateReorderLevel} trigger={`Kritik sınır: ${variant.reorder_level}`} triggerVariant="ghost" title="Kritik sınırı değiştir" description="Satılabilir adet bu sayıya inince ürün “azaldı” görünür ve sipariş önerilir." submit="Kaydet">
               {variantId}
               <InputField name="reorder_level" label="Kritik sınır" type="number" min={0} max={10000} defaultValue={variant.reorder_level} required />
@@ -146,7 +163,7 @@ async function VariantPanel({ variant, role, movementId }: { variant: VariantSto
               <TableHead>Hareket</TableHead>
               <TableHead className="num">Adet</TableHead>
               <TableHead className="num">Eldeki</TableHead>
-              {canAdjust && <TableHead><span className="sr-only">İşlem</span></TableHead>}
+              {canAdjust && <TableHead className="px-0"><span className="sr-only">İşlem</span></TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -157,10 +174,10 @@ async function VariantPanel({ variant, role, movementId }: { variant: VariantSto
                 <TableCell className="num font-semibold">{signed(movement.quantity)}</TableCell>
                 <TableCell className="num">{movement.on_hand_after}</TableCell>
                 {canAdjust && (
-                  <TableCell className="text-right">
-                    {movement.is_reversible && (
-                      <ActionButton action={reverseMovement} fields={{ id: movement.id }} variant="link" size="sm" title="Kaydı silmez, tersini yazar">
-                        Ters kayıt yaz
+                  <TableCell className="px-0 text-right">
+                    {movement.is_reversible && (movement.type !== "opening" || can(role, "products.edit")) && (
+                      <ActionButton action={reverseMovement} fields={{ id: movement.id }} variant="link" size="sm" className="px-0" title="Kaydı silmez, tersini yazar">
+                        Geri al
                       </ActionButton>
                     )}
                   </TableCell>

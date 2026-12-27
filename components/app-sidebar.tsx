@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BookOpenText, ChartNoAxesColumn, Hourglass, LayoutDashboard, PackageCheck, Shirt, Truck, UserRound, type LucideIcon,
+  BookOpenText, ChartNoAxesColumn, Hourglass, LayoutDashboard, PackageCheck, Shirt, SlidersHorizontal, Truck, UserRound, type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -44,6 +44,7 @@ const groups: { label?: string; items: Item[] }[] = [
       { href: "/reports", label: "Raporlar", icon: ChartNoAxesColumn },
     ],
   },
+  { items: [{ href: "/settings", label: "Ayarlar", icon: SlidersHorizontal, permission: "settings.edit" }] },
 ];
 
 // Telefonda parmakla basılacak kadar yüksek, bilgisayarda daha sıkı.
@@ -72,7 +73,7 @@ export function AppSidebar({ role, badges }: { role: Role; badges: Badges }) {
       <SidebarContent>
         <nav aria-label="Ana menü">
           {visible.map((group) => (
-            <SidebarGroup key={group.label ?? "panel"} className="py-1.5">
+            <SidebarGroup key={group.items[0].href} className="py-1.5">
               {group.label && <SidebarGroupLabel className="h-7 text-[0.8125rem] text-muted-foreground">{group.label}</SidebarGroupLabel>}
               <SidebarGroupContent>
                 <SidebarMenu>

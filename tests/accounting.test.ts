@@ -159,7 +159,7 @@ describe("mizan", () => {
 
 describe("İz: siparişin alacağı", () => {
   const trail = (order: number) =>
-    db.rows("select kind, before, change, after from receivable_history where sales_order_id = $1 order by journal_entry_id", [order]);
+    db.rows("select kind, before, change, after from receivable_history where sales_order_id = $1 order by occurred_at, journal_entry_id", [order]);
 
   test("kargoda açılır, hakedişle kapanır; sonradan gelen iade eksiye düşürür", async () => {
     const channel = await newChannel(db);
@@ -176,6 +176,33 @@ describe("İz: siparişin alacağı", () => {
     ]);
     await pay(channel, "-1900.00", (await due(channel)).expected);
     expect((await trail(order)).at(-1)).toMatchObject({ kind: "payout", change: "2200.00", after: "0.00" });
+  });
+
+  test("fişi olmayan hakediş de siparişin alacağını kapatır", async () => {
+    // Kargosu satıcıda olan pazaryerinde değişim: iade ile yeni sipariş birbirini götürür, yatan 0'dır.
+    const channel = await newChannel(db, { shipping: 0 });
+    const id = await newVariant(db);
+    await openStock(db, id, 6, 1100);
+    const sell = async () => {
+      const order = await sellAndShip(db, channel, [[id, 1]]);
+      await complete(db, order);
+      return order;
+    };
+    const first = await sell();
+    const { expected } = await due(channel);
+    await pay(channel, expected, expected);
+    await giveBack(db, first, id, 1);
+    const second = await sell();
+    const payout = await pay(channel, "0", "0.00");
+    expect(await entryLines(db, "e.payout_id = $1", [payout])).toEqual([]);
+    expect(await trail(first)).toMatchObject([{ after: "2200.00" }, { after: "0.00" }, { after: "-2200.00" }, { kind: "payout", after: "0.00" }]);
+    expect(await trail(second)).toMatchObject([{ kind: "sale", after: "2200.00" }, { kind: "payout", change: "-2200.00", after: "0.00" }]);
+    // Kesintisiz kanalda hiç yatmayan para: eksik hakedişte durur, siparişte değil.
+    const own = await newChannel(db, { marketplace: false, commission: 0, shipping: 0 });
+    const unpaid = await sellAndShip(db, own, [[id, 1]]);
+    await complete(db, unpaid);
+    await pay(own, "0", "2200.00");
+    expect((await trail(unpaid)).at(-1)).toMatchObject({ kind: "payout", after: "0.00" });
   });
 
   test("hesaptaki toplam, siparişlerin alacağı artı eksik yatan tutardır", async () => {

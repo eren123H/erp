@@ -10,6 +10,8 @@ export type VariantStock = {
   product_id: number;
   color: string;
   size: string;
+  barcode: string | null;
+  sku: string | null;
   reorder_level: number;
   on_hand: number;
   reserved: number;
@@ -28,7 +30,7 @@ export type ProductRow = {
 };
 
 const variantSql = (withWaiting = false) => `
-  select v.id, v.product_id, v.color, v.size, v.reorder_level, s.on_hand, s.reserved, s.available
+  select v.id, v.product_id, v.color, v.size, v.barcode, v.sku, v.reorder_level, s.on_hand, s.reserved, s.available
          ${withWaiting ? `, (select count(*)::integer from waitlist_entries w
            where w.variant_id = v.id and w.status = 'waiting') as waiting` : ""}
     from product_variants v join variant_stock s on s.variant_id = v.id`;
@@ -80,6 +82,8 @@ export type Movement = {
   /** Satın almayı göremeyen rol için hiç sorgulanmaz. */
   purchase_order_id?: number | null;
   is_reversible: boolean;
+  /** Geri alınmamış, bir başkasını da geri almayan hareket. */
+  is_active: boolean;
   reversed_by: number | null;
 };
 
@@ -87,8 +91,13 @@ export function listMovements(variantId: number, withPurchase: boolean) {
   return query<Movement>(
     `select m.id, m.type, m.quantity, m.on_hand_after, m.note, m.actor, m.occurred_at,
             sl.sales_order_id, r.id as reversed_by, ${withPurchase ? "gr.purchase_order_id," : ""}
-            m.type in ('count', 'damage') and m.reverses_id is null and m.return_line_id is null
-              and r.id is null as is_reversible
+            m.reverses_id is null and r.id is null as is_active,
+            m.reverses_id is null and r.id is null and (
+              m.type in ('count', 'damage') and m.return_line_id is null
+              -- Açılış, üstünde başka geçerli hareket yokken geri alınır.
+              or m.type = 'opening' and not exists (
+                   select 1 from active_movements a where a.variant_id = m.variant_id and a.id <> m.id)
+            ) as is_reversible
        from movement_history m
        left join sales_order_lines sl on sl.id = m.sales_order_line_id
        left join goods_receipt_lines gl on gl.id = m.goods_receipt_line_id
@@ -100,7 +109,7 @@ export function listMovements(variantId: number, withPurchase: boolean) {
   );
 }
 
-export type VariantOption = { id: number; label: string; product: string; available: number };
+export type VariantOption = { id: number; label: string; product: string; price: string; available: number };
 
 /** Sipariş formlarındaki ürün listesi. */
 export async function listVariantOptions(): Promise<VariantOption[]> {
@@ -108,6 +117,7 @@ export async function listVariantOptions(): Promise<VariantOption[]> {
     product.variants.map((variant) => ({
       id: variant.id,
       product: product.name,
+      price: product.price,
       label: `${variant.color}, ${variant.size}`,
       available: variant.available,
     })),

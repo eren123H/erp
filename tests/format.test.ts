@@ -40,6 +40,7 @@ test("bedenler raftaki sırayla dizilir", () => {
   expect(["XL", "S", "L", "M"].sort(compareSizes)).toEqual(["S", "M", "L", "XL"]);
   expect(["44", "40", "42"].sort(compareSizes)).toEqual(["40", "42", "44"]);
   expect(["5 numara", "4 numara"].sort(compareSizes)).toEqual(["4 numara", "5 numara"]);
+  expect(["3XL", "XXS", "L", "2XL", "XS", "XL", "S", "xxxl", "M"].sort(compareSizes)).toEqual(["XXS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "xxxl"]);
 });
 
 test("büyük yazılan tutar ikiye bölünür, kuruş kaybolmaz", () => {

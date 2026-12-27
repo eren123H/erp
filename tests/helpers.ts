@@ -34,6 +34,9 @@ export function testDb(): Db {
   return db;
 }
 
+/** Veritabanını demo olarak işaretler. İçinde kayıt varsa reddedilir, bu yüzden testin başında çağrılır. */
+export const markDemo = (db: Db) => db.rows("update app_settings set is_demo = true");
+
 let counter = 0;
 
 /** Testlik ürün ve tek varyant. Varsayılan: 2.200 TL, KDV %10. */

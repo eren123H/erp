@@ -5,6 +5,7 @@ import { signIn } from "@/lib/actions/session";
 import { roleLabels } from "@/lib/labels";
 import { roles, type Role } from "@/lib/permissions";
 import { getRole } from "@/lib/session";
+import { canPickRole, isDemo } from "@/lib/settings";
 
 const roleDescriptions: Record<Role, string> = {
   admin: "Hakediş girişi dışında her şeyi yapar, maliyeti ve kârı görür. İlk kez bakıyorsanız bunu seçin.",
@@ -15,6 +16,7 @@ const roleDescriptions: Record<Role, string> = {
 
 export default async function SignInPage() {
   if (await getRole()) redirect("/dashboard");
+  if (!(await canPickRole())) return <SignInClosed />;
 
   return (
     <main className="px-3 py-8 sm:py-16">
@@ -43,7 +45,23 @@ export default async function SignInPage() {
         </form>
 
         <p className="mt-6 text-sm text-muted-foreground">
-          Portföy projesidir. Firma, müşteri ve rakamlar uydurmadır. Şifre yoktur, veriler her gece baştan kurulur.
+          {(await isDemo())
+            ? "Portföy projesidir. Firma, müşteri ve rakamlar uydurmadır. Şifre yoktur, veriler her gece baştan kurulur."
+            : "Bu bilgisayardaki deneme kurulumu. Girdiğiniz kayıtlar silinmez, yayınlanan sitede bu ekran kapalıdır."}
+        </p>
+      </Slip>
+    </main>
+  );
+}
+
+/** Demo olmayan kurulum. Şifreli giriş Aşama 7'de gelecek; o zamana kadar içeri kimse alınmaz. */
+function SignInClosed() {
+  return (
+    <main className="px-3 py-8 sm:py-16">
+      <Slip>
+        <h1 className="text-2xl font-bold">Giriş kapalı</h1>
+        <p className="mt-2 max-w-[60ch]">
+          Şifresiz rol seçimi yalnızca demoda açıktır. Bu veritabanı demo değil, şifreli giriş de henüz eklenmedi.
         </p>
       </Slip>
     </main>

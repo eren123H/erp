@@ -1,5 +1,7 @@
 // Neon'a bağlanmadan geliştirme: yerel veritabanını açar, şemayı ve demo
 // verisini hazırlar, sonra Next.js'i bu veritabanıyla başlatır.
+// --empty: demo yerine boş ve demo olmayan ayrı bir veritabanı (erp_empty). Kendi verisiyle
+// başlayan bir satıcının göreceği hali denemek içindir; demo verisine dokunmaz.
 import { spawn } from "node:child_process";
 import path from "node:path";
 import pg from "pg";
@@ -14,20 +16,22 @@ const { server, url } = await startLocalDb({
 
 const admin = new pg.Client({ connectionString: url("postgres") });
 await admin.connect();
-const { rowCount } = await admin.query(
-  "select 1 from pg_database where datname = 'erp_dev'",
-);
-if (!rowCount) await admin.query("create database erp_dev");
+const isEmpty = process.argv.includes("--empty");
+const database = isEmpty ? "erp_empty" : "erp_dev";
+const { rowCount } = await admin.query("select 1 from pg_database where datname = $1", [database]);
+if (!rowCount) await admin.query(`create database ${database}`);
 await admin.end();
 
-const databaseUrl = url("erp_dev");
+const databaseUrl = url(database);
 await migrate(databaseUrl);
-if (!rowCount || process.argv.includes("--demo")) await resetDemo(databaseUrl);
+if (!isEmpty && (!rowCount || process.argv.includes("--demo"))) await resetDemo(databaseUrl);
 
 const command = process.argv.includes("--start") ? "start" : "dev";
-const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", command, "-p", process.env.PORT ?? "3000"], {
+// Boş kurulumda rol şifresiz seçilir ve içinde kullanıcının kendi verisi olur: yalnızca bu bilgisayar açabilsin.
+const host = isEmpty ? ["-H", "127.0.0.1"] : [];
+const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", command, "-p", process.env.PORT ?? "3000", ...host], {
   stdio: "inherit",
-  env: { ...process.env, DATABASE_URL: databaseUrl },
+  env: { ...process.env, DATABASE_URL: databaseUrl, LOCAL_ROLE_LOGIN: isEmpty ? "1" : "" },
 });
 
 let stopping = false;

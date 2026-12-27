@@ -2,13 +2,14 @@ import type { Pool } from "pg";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { GET } from "@/app/api/cron/reset/route";
 import { query } from "@/lib/db";
-import { testDb } from "./helpers";
+import { markDemo, testDb } from "./helpers";
 
 const db = testDb();
 const app = globalThis as unknown as { pool?: Pool };
 beforeAll(async () => {
   process.env.DATABASE_URL = db.pool.options.connectionString;
   process.env.CRON_SECRET = "deneme-anahtari";
+  await markDemo(db);
   await db.rows("select reset_demo()");
 });
 afterAll(() => {

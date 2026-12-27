@@ -1,8 +1,8 @@
 // Panel grafiklerinin renkleri ve ölçeği. Hem sunucudaki tablolar hem tarayıcıdaki grafikler okur.
 
-/** Kanallar: satışın mavisinin tonları. Kanal sıraya göre renk alır, büyüklüğüne göre değil. */
-const channelColors = ["#1d3388", "#4a72e0", "#93b0f2"];
-export const channelColor = (index: number) => channelColors[Math.min(index, channelColors.length - 1)];
+/** Kanal eklenme sırasına göre renk alır, büyüklüğüne göre değil. Beşinci ve sonrası gridir; adları tabloda yazar. */
+const channelColors = ["#1d3388", "#4a72e0", "#93b0f2", "#a64d79"];
+export const channelColor = (index: number) => channelColors[index] ?? "var(--chart-rest)";
 
 /** Satıştan düşülen paylar gri, geriye kalan kâr yeşil. */
 export const costColors = { product_cost: "#6f7c99", commission: "#9ba7c1", shipping: "#c5cddd", profit: "var(--chart-2)" };

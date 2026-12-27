@@ -3,7 +3,8 @@
 Spor giyim ve ayakkabı satan bir e-ticaret firması için küçük ama uçtan uca çalışan ERP.
 
 - Tarih: 26 Aralık 2026
-- Durum: Eren onayladı (26 Aralık 2026). Beş aşamanın kodu yazıldı.
+- Durum: Eren onayladı (26 Aralık 2026). İlk altı aşamanın kodu yazıldı.
+- 27 Aralık 2026: Eren projenin gerçek bir satıcının işine yaramasını istedi. Aşama 6-11 eklendi, 11. ve 17. kural değişti. Ayrıntı: [PLAN-GERCEK-KULLANIM.md](PLAN-GERCEK-KULLANIM.md)
 
 "Benim kararım" yazan yerleri Eren tek tek onaylamadı; Claude seçti, istenirse değişir.
 
@@ -15,6 +16,8 @@ ERP'nin mantığı şu: bir işlem tek yere girilir, ilgili her yere kendiliğin
 
 **Başardık demek için:** Linke tıklayan biri, üye olmadan, birkaç dakikada bir siparişi kargolar ve o siparişin stokta, muhasebede ve kârda ne değiştirdiğini tek ekranda görür.
 
+**Aşama 6'dan sonraki ölçü:** Küçük bir spor giyim satıcısı bunu kendi verisiyle gerçekten kullanabilir mi? Yanıtlaması gereken üç soru: Hangi satış gerçekten kazandırdı? Pazaryeri parayı doğru yatırdı mı? Stok bütün kanallarda aynı mı?
+
 **Neden bu sektör?** (Benim kararım)
 - Aynı ürünün renk ve beden seçenekleri stok takibini gerçekten zorlaştırır.
 - İade çoktur; iadenin maliyeti çoğu firmada görünmez.
@@ -24,7 +27,9 @@ ERP'nin mantığı şu: bir işlem tek yere girilir, ilgili her yere kendiliğin
 
 **Var:** Ürün ve stok, satın alma, satış ve iade, bekleyen müşteri listesi, otomatik muhasebe kaydı, pazaryeri ödeme kontrolü, raporlar, rol ile giriş.
 
-**Yok:** Üretim, bordro, İK, gerçek e-Fatura/e-Arşiv gönderimi, gerçek pazaryeri bağlantısı, gerçek e-posta/SMS, mobil uygulama, çok firma, döviz.
+**Aşama 6-11 ile gelecek:** Kendi verisiyle başlama, şifreli giriş, pazaryerinden sipariş ve ödeme dosyası, pazaryeri bağlantısı.
+
+**Yok:** Üretim, bordro, İK, gerçek e-Fatura/e-Arşiv gönderimi, gerçek e-posta/SMS, mobil uygulama, çok firma, döviz.
 
 **Olursa başarısız sayılır:**
 - Yarım kalmış altı bölüm. Biten iki bölüm daha iyidir.
@@ -40,6 +45,8 @@ Arayüz Türkçe, kod ve tablo adları İngilizce (benim kararım).
 |---|---|---|
 | Ürün | `product` | "Çim saha kramponu" |
 | Varyant | `variant` | O ürünün siyah, 42 numara hali. Stok burada tutulur. |
+| Barkod | `barcode` | Ürünün üstündeki numara. Her varyantın kendi barkodu olur. |
+| Stok kodu | `sku` | Satıcının varyanta kendi verdiği kod |
 | Stok hareketi | `stock_movement` | Stoku artıran ya da azaltan her kayıt |
 | Eldeki | `on_hand` | Depoda fiilen duran adet |
 | Ayrılan | `reserved` | Onaylanmış ama kargolanmamış siparişlerin adedi |
@@ -63,6 +70,8 @@ Demo girişinde şifre yok; ziyaretçi rolünü seçer. İzin kontrolü sunucuda
 | Bekleyen müşteri | düzenler | düzenler | görür | – |
 | Muhasebe, hakediş | görür | – | – | düzenler |
 | Maliyet ve kâr | görür | – | – | görür |
+| Kanallar, tedarikçiler, ürün dosyası | düzenler | – | – | – |
+| Sayım dosyası | yükler | – | yükler | – |
 
 ## 5. İş kuralları
 
@@ -81,7 +90,7 @@ Demo girişinde şifre yok; ziyaretçi rolünü seçer. İzin kontrolü sunucuda
 8. Onaylama anında ürün ayrılır. Satılabilir adet yetmiyorsa onay reddedilir.
 9. Son ürün için iki kanaldan aynı anda sipariş gelirse yalnızca biri onaylanır.
 10. Stok kargolama anında düşer. Satış ve maliyet kaydı da o an oluşur.
-11. KDV oranı üründe durur ve satış anında sipariş satırına kopyalanır. Oran sonradan değişse de eski sipariş değişmez. Bu sektörde ayakkabı ve giyim %10, top gibi ekipman %20 olduğu için aynı siparişte iki oran bulunabilir.
+11. KDV oranı ve liste fiyatı üründe durur, satış anında sipariş satırına kopyalanır. Sipariş kendi satış fiyatıyla gelirse (indirim, kampanya) o fiyat yazılır. Oran sonradan değişse de eski sipariş değişmez. Bu sektörde ayakkabı ve giyim %10, top gibi ekipman %20 olduğu için aynı siparişte iki oran bulunabilir.
 
 ### Bekleyen müşteri
 12. Stokta olmayan varyant için müşteri, adet ve tarih kaydedilir.
@@ -91,7 +100,7 @@ Demo girişinde şifre yok; ziyaretçi rolünü seçer. İzin kontrolü sunucuda
 ### Kâr
 15. Sipariş kârı = net satış − ürün maliyeti − komisyon − kargo. Hepsi KDV hariç.
 16. Stopaj kârdan düşülmez. Peşin ödenmiş vergidir, yalnızca bankaya gelen parayı azaltır.
-17. Kesinti oranları kanalın ayarında durur: komisyon oranı, kargo bedeli, stopaj oranı. Kendi sitemizde stopaj 0'dır.
+17. Kesinti oranları kanalın ayarında durur: komisyon oranı, kargo bedeli, stopaj oranı. Kendi sitemizde stopaj 0'dır. Sipariş kendi komisyonu ya da kargo bedeliyle gelirse o kullanılır, gelmezse kanaldaki. Her durumda satış anında siparişe kopyalanır; ayar sonradan değişse de eski sipariş değişmez.
 18. İade edilen siparişte komisyon geri alınır, gidiş ve dönüş kargosu gider olarak kalır (benim kararım). İade gelen ürün hasarlıysa önce iade girişi, sonra hasar hareketi yazılır.
 
 ### Muhasebe
@@ -152,6 +161,9 @@ Muhasebe kısmı portföy için sadeleştirildi, mali müşavir kontrolünden ge
 7. **Bekleyenler:** Kim, neyi, ne zamandır bekliyor; stoku gelenler üstte.
 8. **Muhasebe:** Fişler, mizan, hakediş kontrolü.
 9. **Raporlar:** Bölüm 8.
+10. **Ürünleri dosyadan yükle:** Excel'den kaydedilen CSV ile ürün, varyant, barkod ve açılış stoku. Önce önizleme; hatalı satır varsa hiçbir şey yazılmaz.
+11. **Sayımı dosyadan yükle:** Barkod ve sayılan adet. Farkı program bulur.
+12. **Ayarlar:** Kanallar ve kesinti oranları, tedarikçiler.
 
 İz ekranının taslağı:
 
@@ -201,9 +213,11 @@ Her rapor veritabanında okunabilir bir SQL görünümü (view) olur ve ekranda 
 - Para `numeric` tutulur, hesap SQL'de yapılır. JavaScript'in ondalık sayıları kuruş kaçırır.
 - Şema değişiklikleri numaralı SQL dosyalarıdır; veritabanı sıfırdan kurulabilir.
 - Demo verisi her gece başlangıç haline döner. Herkese açık demoda ziyaretçinin yazdığı şey en fazla bir gün kalır.
+- Demo ve gerçek kurulum ayrıdır: aynı kod, ayrı veritabanı. Veritabanındaki `is_demo` işareti kapalıyken gece sıfırlaması, demo sınırları, örnek sipariş ve şifresiz rol seçimi çalışmaz.
 - Veriler tamamen uydurmadır. Gerçek marka, firma ve kişi adı kullanılmaz.
 
 **Ana tablolar**
+- Ayar: `app_settings` (demo işareti)
 - Ürün: `products`, `product_variants`, `stock_movements`
 - Satın alma: `suppliers`, `purchase_orders`, `purchase_order_lines`, `goods_receipts`, `goods_receipt_lines`
 - Satış: `channels`, `customers`, `sales_orders`, `sales_order_lines`, `returns`, `return_lines`, `waitlist_entries`
@@ -234,6 +248,13 @@ Otomatik fişler, mizan, hakediş kontrolü, Muhasebe rolü, İz ekranına muhas
 ### Aşama 5: Raporlar ve sunum
 Beş rapor, "SQL'i göster", README, kısa tanıtım kaydı, portföy sitesine ekleme.
 - Biter: Projeyi hiç bilmeyen biri README'yi okuyup demoyu yardımsız kullanabiliyor.
+
+### Aşama 6: Kendi verisiyle başlama
+Demo işareti, kanal ve tedarikçi ekranı, barkod ve stok kodu, CSV ile ürün, açılış stoku ve sayım, siparişte gerçek satış fiyatı ve kesinti.
+- Biter: Boş veritabanıyla başlayan biri SQL yazmadan ürünlerini yükler, kanalını açar, gerçek fiyatla sipariş girip kargolar. İşaret kapalıyken sıfırlama reddedilir. Bölüm 6'daki 490 / 1.688 / −160 aynen çıkar.
+
+### Aşama 7-11
+Gerçek giriş, dosyayla sipariş ve kargo, ödeme kontrolü, otomatik bağlantı, gerçek işletmeyle deneme. İçerikleri ve "Biter" maddeleri [PLAN-GERCEK-KULLANIM.md](PLAN-GERCEK-KULLANIM.md) dosyasında.
 
 ## 11. Eren'in yapacakları
 

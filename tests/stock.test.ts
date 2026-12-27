@@ -151,11 +151,11 @@ describe("ters kayıt", () => {
     expect(await stock(db, id)).toMatchObject({ on_hand: 0, stock_value: "0.00" });
   });
 
-  test("açılış ve sevk gibi hareketler buradan geri alınamaz", async () => {
+  test("mal kabul buradan geri alınamaz", async () => {
     const id = await newVariant(db);
-    await openStock(db, id, 5);
-    const opening = await db.value<number>("select id from stock_movements where variant_id = $1", [id]);
-    await expect(db.rows("select reverse_movement($1, 'admin')", [opening])).rejects.toThrow(/geri alın/);
+    await receive(id, 5, 100);
+    const receipt = await db.value<number>("select id from stock_movements where variant_id = $1", [id]);
+    await expect(db.rows("select reverse_movement($1, 'admin')", [receipt])).rejects.toThrow(/geri alınamaz/);
   });
 });
 
@@ -166,6 +166,34 @@ describe("açılış stoku", () => {
     const movement = await db.value<number>("select id from stock_movements where variant_id = $1", [id]);
     expect(await entryLines(db, "e.stock_movement_id = $1", [movement])).toEqual(["153 2200.00", "500 -2200.00"]);
     await expect(openStock(db, id, 2)).rejects.toThrow(/açılış/i);
+  });
+
+  test("yanlış maliyetle yazılan açılış geri alınır ve doğrusu yeniden yazılır", async () => {
+    const id = await newVariant(db);
+    await openStock(db, id, 10, 11000);
+    const wrong = await db.value<number>("select id from stock_movements where variant_id = $1", [id]);
+    const reversal = await db.value<number>("select reverse_movement($1, 'admin')", [wrong]);
+    expect(await stock(db, id)).toMatchObject({ on_hand: 0, stock_value: "0.00" });
+    expect(await entryLines(db, "e.stock_movement_id = $1", [reversal])).toEqual(["500 110000.00", "153 -110000.00"]);
+    // Geri alınan açılışın maliyeti bir daha kullanılmaz: sayım yanlış maliyeti geri getiremez.
+    await expect(db.rows("select record_count($1, 10, null, 'admin')", [id])).rejects.toThrow(/maliyeti bilinmiyor/);
+    await openStock(db, id, 10, 1100);
+    expect(await stock(db, id)).toMatchObject({ on_hand: 10, stock_value: "11000.00", average_cost: "1100.00" });
+    await expect(openStock(db, id, 1)).rejects.toThrow(/açılış/i);
+    await expect(db.rows("select reverse_movement($1, 'admin')", [wrong])).rejects.toThrow(/zaten geri alınmış/);
+  });
+
+  test("açılıştan sonra hareket varsa önce onlar geri alınır", async () => {
+    const id = await newVariant(db);
+    await openStock(db, id, 10, 11000);
+    const opening = await db.value<number>("select id from stock_movements where variant_id = $1", [id]);
+    const count = await db.value<number>("select record_count($1, 8, null, 'admin')", [id]);
+    await expect(db.rows("select reverse_movement($1, 'admin')", [opening])).rejects.toThrow(/başka hareket var/);
+    await db.rows("select reverse_movement($1, 'admin')", [count]);
+    await db.rows("select reverse_movement($1, 'admin')", [opening]);
+    expect(await stock(db, id)).toMatchObject({ on_hand: 0, stock_value: "0.00" });
+    await openStock(db, id, 10, 1100);
+    expect((await stock(db, id)).average_cost).toBe("1100.00");
   });
 
   test("birim maliyet bir milyon TL'den az olmalı", async () => {
