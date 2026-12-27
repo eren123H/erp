@@ -34,9 +34,9 @@ export async function recordDamage(_: Previous, form: FormData) {
 }
 
 export async function reverseMovement(_: Previous, form: FormData) {
-  return run("stock.adjust", async (role) => {
+  return run("stock.adjust", async (role, viewer) => {
     const movement = await queryOne<{ type: string }>("select type from stock_movements where id = $1", [id(form)]);
-    if (movement?.type === "opening" && !can(role, "products.edit")) {
+    if (movement?.type === "opening" && !can(viewer, "products.edit")) {
       throw new InputError("Açılış stokunu yalnızca yönetici geri alabilir.");
     }
     await call("reverse_movement", [id(form), role]);

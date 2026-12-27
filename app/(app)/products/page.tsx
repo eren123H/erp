@@ -14,12 +14,12 @@ import { money, percent } from "@/lib/format";
 import { param } from "@/lib/params";
 import { can } from "@/lib/permissions";
 import { listProducts } from "@/lib/queries/products";
-import { requireRole } from "@/lib/session";
+import { requireViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Ürünler" };
 
 export default async function ProductsPage({ searchParams }: PageProps<"/products">) {
-  const role = await requireRole();
+  const viewer = await requireViewer();
   const params = await searchParams;
   const search = param(params, "q").trim();
   const category = param(params, "category");
@@ -41,9 +41,9 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   return (
     <>
       <PageHeader title="Ürünler" description="Satılabilir adet, eldekinden onaylı siparişlere ayrılanlar düşülünce kalandır.">
-        {can(role, "stock.adjust") && <Button asChild variant="outline"><Link href="/products/count">Sayım yükle</Link></Button>}
-        {can(role, "products.edit") && <Button asChild variant="outline"><Link href="/products/import">Dosyadan yükle</Link></Button>}
-        {can(role, "products.edit") && (
+        {can(viewer, "stock.adjust") && <Button asChild variant="outline"><Link href="/products/count">Sayım yükle</Link></Button>}
+        {can(viewer, "products.edit") && <Button asChild variant="outline"><Link href="/products/import">Dosyadan yükle</Link></Button>}
+        {can(viewer, "products.edit") && (
           <FormDialog
             action={createProduct}
             trigger="Ürün ekle"
@@ -81,7 +81,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
         </form>
 
         {products.length === 0 ? (
-          <Empty>{isFiltered ? "Bu filtreye uyan ürün yok." : can(role, "products.edit") ? "Henüz ürün yok. Tek tek ekleyin ya da hepsini dosyadan yükleyin." : "Henüz ürün yok. Ürünleri Yönetici ekler."}</Empty>
+          <Empty>{isFiltered ? "Bu filtreye uyan ürün yok." : can(viewer, "products.edit") ? "Henüz ürün yok. Tek tek ekleyin ya da hepsini dosyadan yükleyin." : "Henüz ürün yok. Ürünleri Yönetici ekler."}</Empty>
         ) : (
           <Table className="text-[0.9375rem]">
             <TableHeader>

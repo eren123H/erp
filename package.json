@@ -10,7 +10,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
-    "db:demo": "node --env-file=.env.local scripts/migrate.mjs --demo"
+    "db:demo": "node --env-file=.env.local scripts/migrate.mjs --demo",
+    "user:admin": "node scripts/user-admin.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

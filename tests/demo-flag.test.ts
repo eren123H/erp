@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import NotFound from "@/app/(app)/not-found";
 import { GET } from "@/app/api/cron/reset/route";
 import { approveOrder, createSampleOrder } from "@/lib/actions/sales";
-import { getRole } from "@/lib/session";
+import { getViewer } from "@/lib/session";
 import { resetDemo } from "../scripts/migrate.mjs";
 import { markDemo, newVariant, openStock, testDb } from "./helpers";
 import { newChannel, newCustomer } from "./sales-helpers";
@@ -107,20 +107,14 @@ describe("gerçek kayıt varken", () => {
     expect(await count("sales_orders")).toBe(0);
   });
 
-  test("rol çerezi hiçbir kapıyı açmaz", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("LOCAL_ROLE_LOGIN", "1");
-    expect(await getRole()).toBeNull();
-    for (const action of [approveOrder, createSampleOrder]) {
-      expect(await (action as typeof approveOrder)(null, new FormData())).toEqual({ ok: false, message: "Önce giriş ekranından bir rol seçin." });
+  test("rol çerezi hiçbir kapıyı açmaz, geliştirirken de", async () => {
+    for (const mode of ["production", "development"]) {
+      vi.stubEnv("NODE_ENV", mode);
+      expect(await getViewer()).toBeNull();
+      for (const action of [approveOrder, createSampleOrder]) {
+        expect(await (action as typeof approveOrder)(null, new FormData())).toEqual({ ok: false, message: "Oturumunuz kapanmış. Yeniden giriş yapın." });
+      }
     }
-  });
-
-  test("bu bilgisayarda denerken rol seçilebilir, yalnızca açıkça istenirse", async () => {
-    vi.stubEnv("NODE_ENV", "development");
-    expect(await getRole()).toBeNull();
-    vi.stubEnv("LOCAL_ROLE_LOGIN", "1");
-    expect(await getRole()).toBe("admin");
   });
 });
 

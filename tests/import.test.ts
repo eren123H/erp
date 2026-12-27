@@ -2,15 +2,19 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vit
 import type { Pool } from "pg";
 import { importCounts, importProducts } from "@/lib/actions/import";
 import { sameKey, visible } from "@/lib/actions/input";
+import { roles } from "@/lib/permissions";
 import { listCountableVariants } from "@/lib/queries/import";
 import { countList } from "@/lib/import/samples";
 import type { ImportResult } from "@/lib/import/preview";
 import { resetDemo } from "../scripts/migrate.mjs";
 import { newVariant, openStock, stock, testDb } from "./helpers";
 import { approve, newChannel, newSale, ship } from "./sales-helpers";
+import { newUser, signInAs } from "./session-helpers";
 
+// Gerçek kurulumda her rolden bir kişi giriş yapmıştır; demoda aynı değişken seçilen roldür.
 let role = "admin";
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: role }) }) }));
+const sessions: Record<string, string> = {};
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (name: string) => ({ value: name === "role" ? role : sessions[role] }) }) }));
 vi.mock("next/cache", () => ({ refresh: () => {} }));
 
 const db = testDb();
@@ -22,13 +26,11 @@ async function useDatabase(connectionString: string | undefined) {
   process.env.DATABASE_URL = connectionString;
 }
 beforeAll(async () => {
-  vi.stubEnv("NODE_ENV", "development");
-  vi.stubEnv("LOCAL_ROLE_LOGIN", "1");
+  for (const one of roles) sessions[one] = await signInAs(db, await newUser(db, [one]));
   await useDatabase(db.pool.options.connectionString);
 });
 beforeEach(() => void (role = "admin"));
 afterAll(async () => {
-  vi.unstubAllEnvs();
   await app.pool?.end();
 });
 

@@ -1,10 +1,10 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
-import { can, type Permission, type Role } from "@/lib/permissions";
+import { can, type Permission, type Viewer } from "@/lib/permissions";
 import type { Setup } from "@/lib/queries/settings";
 
 /** Boş kurulumda sırayla yapılacaklar. Biten adım işaretlenir, yetkisi olmayana bağlantı verilmez. */
-export function SetupSteps({ setup, role }: { setup: Setup; role: Role }) {
+export function SetupSteps({ setup, viewer }: { setup: Setup; viewer: Viewer }) {
   const steps: { done: boolean; title: string; text: string; href: string; permission: Permission }[] = [
     { done: setup.has_channel, title: "Kanalınızı ekleyin", text: "Kendi siteniz ya da sattığınız pazaryeri, kestiği komisyon ve kargoyla.", href: "/settings", permission: "settings.edit" },
     { done: setup.has_product, title: "Ürünlerinizi yükleyin", text: "Tek dosyayla ürünler, barkodlar ve raftaki adetler. İsterseniz tek tek de eklenir.", href: "/products/import", permission: "products.edit" },
@@ -19,7 +19,7 @@ export function SetupSteps({ setup, role }: { setup: Setup; role: Role }) {
           </span>
           <div>
             <h2 className="font-bold">
-              {step.done || !can(role, step.permission) ? step.title : <Link href={step.href} className="link">{step.title}</Link>}
+              {step.done || !can(viewer, step.permission) ? step.title : <Link href={step.href} className="link">{step.title}</Link>}
               {step.done && <span className="font-normal text-muted-foreground"> (tamam)</span>}
             </h2>
             <p className="text-muted-foreground">{step.text}</p>

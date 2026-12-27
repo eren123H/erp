@@ -194,7 +194,7 @@ function Sidebar({
         >
           <SheetHeader className="sr-only">
             <SheetTitle>Menü</SheetTitle>
-            <SheetDescription>Ekranlar ve rol değiştirme</SheetDescription>
+            <SheetDescription>Ekranlar ve hesap</SheetDescription>
           </SheetHeader>
           <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>

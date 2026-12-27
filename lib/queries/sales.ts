@@ -2,6 +2,7 @@ import "server-only";
 import { query, queryOne } from "../db";
 import type { JournalKind, MovementType, OrderStatus, ReturnReason } from "../labels";
 import type { Role } from "../permissions";
+import { personOf } from "./changes";
 import { pageSize } from "../params";
 
 export type Channel = { id: number; name: string };
@@ -12,8 +13,9 @@ export type OrderRow = {
   id: number;
   created_at: Date;
   channel: string;
-  customer: string;
-  city: string;
+  /** Yalnızca demoda vardır. */
+  customer: string | null;
+  city: string | null;
   status: OrderStatus;
   items: string;
   gross: string;
@@ -30,7 +32,7 @@ export async function listOrders(filter: { status: string; channelId: string; pa
                  from sales_order_lines l where l.sales_order_id = o.id) as items
          from sales_orders o
          join channels c on c.id = o.channel_id
-         join customers cu on cu.id = o.customer_id
+         left join customers cu on cu.id = o.customer_id
          join sales_order_amounts a on a.sales_order_id = o.id
         where ${where}
         order by o.id desc limit $3 offset $4`,
@@ -54,9 +56,11 @@ export type Order = {
   id: number;
   status: OrderStatus;
   channel: string;
-  customer: string;
-  city: string;
+  /** Yalnızca demoda vardır. */
+  customer: string | null;
+  city: string | null;
   actor: Role | "system";
+  person: string | null;
   gross: string;
   created_at: Date;
   approved_at: Date | null;
@@ -67,11 +71,11 @@ export type Order = {
 
 export const getOrder = (id: number) =>
   queryOne<Order>(
-    `select o.id, o.status, c.name as channel, cu.name as customer, cu.city, o.actor, a.gross,
+    `select o.id, o.status, c.name as channel, cu.name as customer, cu.city, o.actor, ${personOf("o")}, a.gross,
             o.created_at, o.approved_at, o.shipped_at, o.completed_at, o.cancelled_at
        from sales_orders o
        join channels c on c.id = o.channel_id
-       join customers cu on cu.id = o.customer_id
+       left join customers cu on cu.id = o.customer_id
        join sales_order_amounts a on a.sales_order_id = o.id
       where o.id = $1`,
     [id],
@@ -185,12 +189,13 @@ export type OrderReturn = {
   reason: ReturnReason;
   received_at: Date;
   actor: Role;
+  person: string | null;
   items: { label: string; quantity: number; is_damaged: boolean }[];
 };
 
 export const listOrderReturns = (orderId: number) =>
   query<OrderReturn>(
-    `select r.id, r.reason, r.received_at, r.actor,
+    `select r.id, r.reason, r.received_at, r.actor, ${personOf("r")},
             json_agg(json_build_object('label', variant_label(sl.variant_id), 'quantity', l.quantity,
                                        'is_damaged', l.is_damaged) order by l.id) as items
        from returns r

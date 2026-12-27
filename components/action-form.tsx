@@ -24,7 +24,7 @@ export function ActionForm({
   ...props
 }: Omit<React.ComponentProps<"form">, "action" | "onSubmit"> & {
   action: FormAction;
-  onDone?: () => void;
+  onDone?: (result: ActionResult) => void;
   errorAsToast?: boolean;
 }) {
   const [pending, startTransition] = useTransition();
@@ -54,12 +54,15 @@ export function ActionForm({
     }
     toast.success(result.message);
     form.reset();
-    if (isOpen(form)) onDone?.();
+    if (isOpen(form)) onDone?.(result);
     if (result.href) router.push(result.href);
   }
 
+  // method: JavaScript yüklenmeden Enter'a basılırsa formu tarayıcı kendisi gönderir. Varsayılanı GET'tir,
+  // yazılanları (şifreyi de) adres satırına koyardı. POST'ta sayfa yalnızca yeniden açılır.
   return (
     <form
+      method="post"
       onSubmit={(event) => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -81,11 +84,11 @@ export function ActionForm({
   );
 }
 
-export function SubmitButton({ children, ...props }: React.ComponentProps<typeof Button>) {
+export function SubmitButton({ children, pendingText = "Kaydediliyor…", ...props }: React.ComponentProps<typeof Button> & { pendingText?: string }) {
   const pending = useContext(PendingContext);
   return (
     <Button type="submit" disabled={pending} aria-busy={pending} {...props}>
-      {pending ? "Kaydediliyor…" : children}
+      {pending ? pendingText : children}
     </Button>
   );
 }

@@ -1,5 +1,5 @@
 // Kodda İngilizce, ekranda Türkçe. Karşılıklar TASARIM.md bölüm 3'te.
-import type { Role } from "./permissions";
+import type { Role, Viewer } from "./permissions";
 
 export type OrderStatus = "new" | "approved" | "shipped" | "completed" | "cancelled" | "returned";
 export type ReturnReason = "size" | "defect" | "changed_mind" | "wrong_item" | "other";
@@ -16,10 +16,16 @@ export const roleLabels: Record<Role, string> = {
   accounting: "Muhasebe",
 };
 
+/** Menüde ve telefonun üst çubuğunda: kişinin adı, demoda seçtiği rol. */
+export const viewerLabel = (viewer: Viewer) => viewer.name ?? viewer.roles.map((role) => roleLabels[role]).join(", ");
+
 export const actorLabels: Record<Role | "system", string> = {
   ...roleLabels,
   system: "Pazaryeri",
 };
+
+/** İşi yapan: kişinin adı; demoda ve eski kayıtlarda rolü. İkisi de yoksa terminal komutudur. */
+export const whoLabel = (person: string | null, actor: Role | "system" | null) => person ?? (actor ? actorLabels[actor] : "Terminal");
 
 export const orderStatusLabels: Record<OrderStatus, string> = {
   new: "Yeni",

@@ -60,7 +60,9 @@ Arayüz Türkçe, kod ve tablo adları İngilizce (benim kararım).
 
 ## 4. Roller
 
-Demo girişinde şifre yok; ziyaretçi rolünü seçer. İzin kontrolü sunucuda yapılır, sadece düğmeyi gizlemek yetmez.
+Demo girişinde şifre yok; ziyaretçi rolünü seçer. Gerçek kurulumda herkes kendi kullanıcı adı ve şifresiyle girer, dışarıdan üye olunmaz. İzin kontrolü sunucuda yapılır, sadece düğmeyi gizlemek yetmez.
+
+Bir kişinin birden çok rolü olabilir; rollerinden biri izin veriyorsa işi yapar. Kayda kişinin adı ve o işe izin veren rol yazılır.
 
 | | Yönetici | Satış | Depo | Muhasebe |
 |---|---|---|---|---|
@@ -72,6 +74,9 @@ Demo girişinde şifre yok; ziyaretçi rolünü seçer. İzin kontrolü sunucuda
 | Maliyet ve kâr | görür | – | – | görür |
 | Kanallar, tedarikçiler, ürün dosyası | düzenler | – | – | – |
 | Sayım dosyası | yükler | – | yükler | – |
+| Kullanıcılar (gerçek kurulumda) | düzenler | – | – | – |
+
+Gerçek kurulumda müşteri adı tutulmaz; bekleyen müşteri satırı yalnızca demoda geçerlidir. Kullanıcı hesabı silinmez, kapatılır. Son yönetici kapatılamaz.
 
 ## 5. İş kuralları
 
@@ -152,18 +157,18 @@ Muhasebe kısmı portföy için sadeleştirildi, mali müşavir kontrolünden ge
 
 ## 7. Ekranlar
 
-1. **Giriş:** Rol seçimi ve projenin iki cümlelik açıklaması.
+1. **Giriş:** Demoda rol seçimi ve projenin iki cümlelik açıklaması. Gerçek kurulumda kullanıcı adı ve şifre.
 2. **Ürünler:** Arama, filtre, satılabilir adet, kritik stok işareti.
 3. **Ürün detayı:** Renk × beden tablosu, altında stok hareketleri.
 4. **Satın alma:** Tedarikçi siparişleri, kısmi mal kabul.
 5. **Siparişler:** Kanal ve duruma göre liste. "Örnek sipariş getir" düğmesi pazaryerinden sipariş gelmiş gibi yapar.
 6. **İz:** Projenin yıldızı. Aşağıda.
-7. **Bekleyenler:** Kim, neyi, ne zamandır bekliyor; stoku gelenler üstte.
+7. **Bekleyenler:** Kim, neyi, ne zamandır bekliyor; stoku gelenler üstte. Yalnızca demoda.
 8. **Muhasebe:** Fişler, mizan, hakediş kontrolü.
 9. **Raporlar:** Bölüm 8.
 10. **Ürünleri dosyadan yükle:** Excel'den kaydedilen CSV ile ürün, varyant, barkod ve açılış stoku. Önce önizleme; hatalı satır varsa hiçbir şey yazılmaz.
 11. **Sayımı dosyadan yükle:** Barkod ve sayılan adet. Farkı program bulur.
-12. **Ayarlar:** Kanallar ve kesinti oranları, tedarikçiler.
+12. **Ayarlar:** Kanallar ve kesinti oranları, tedarikçiler, kullanıcılar.
 
 İz ekranının taslağı:
 
@@ -218,6 +223,7 @@ Her rapor veritabanında okunabilir bir SQL görünümü (view) olur ve ekranda 
 
 **Ana tablolar**
 - Ayar: `app_settings` (demo işareti)
+- Giriş: `users`, `user_sessions`, `user_devices`, `sign_in_attempts`; kim yaptı: `change_log`
 - Ürün: `products`, `product_variants`, `stock_movements`
 - Satın alma: `suppliers`, `purchase_orders`, `purchase_order_lines`, `goods_receipts`, `goods_receipt_lines`
 - Satış: `channels`, `customers`, `sales_orders`, `sales_order_lines`, `returns`, `return_lines`, `waitlist_entries`
@@ -253,8 +259,11 @@ Beş rapor, "SQL'i göster", README, kısa tanıtım kaydı, portföy sitesine e
 Demo işareti, kanal ve tedarikçi ekranı, barkod ve stok kodu, CSV ile ürün, açılış stoku ve sayım, siparişte gerçek satış fiyatı ve kesinti.
 - Biter: Boş veritabanıyla başlayan biri SQL yazmadan ürünlerini yükler, kanalını açar, gerçek fiyatla sipariş girip kargolar. İşaret kapalıyken sıfırlama reddedilir. Bölüm 6'daki 490 / 1.688 / −160 aynen çıkar.
 
-### Aşama 7-11
-Gerçek giriş, dosyayla sipariş ve kargo, ödeme kontrolü, otomatik bağlantı, gerçek işletmeyle deneme. İçerikleri ve "Biter" maddeleri [PLAN-GERCEK-KULLANIM.md](PLAN-GERCEK-KULLANIM.md) dosyasında.
+### Aşama 7: Gerçek giriş
+Kullanıcı adı ve şifre, kullanıcılar ekranı, bir kişiye birden çok rol, her işin kimin yaptığı. Kurallar ve "Biter" maddeleri [PLAN-GERCEK-KULLANIM.md](PLAN-GERCEK-KULLANIM.md) dosyasında.
+
+### Aşama 8-11
+Dosyayla sipariş ve kargo, ödeme kontrolü, otomatik bağlantı, gerçek işletmeyle deneme. İçerikleri ve "Biter" maddeleri [PLAN-GERCEK-KULLANIM.md](PLAN-GERCEK-KULLANIM.md) dosyasında.
 
 ## 11. Eren'in yapacakları
 

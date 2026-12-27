@@ -2,6 +2,7 @@ import "server-only";
 import { query, queryOne } from "../db";
 import type { JournalKind } from "../labels";
 import type { Role } from "../permissions";
+import { personOf } from "./changes";
 import { listLimit, pageSize } from "../params";
 
 export type Entry = {
@@ -10,13 +11,14 @@ export type Entry = {
   description: string;
   occurred_at: Date;
   actor: Role | "system";
+  person: string | null;
   total: string;
 };
 
 export async function listEntries(filter: { kind: string; page: number }) {
   const [rows, count] = await Promise.all([
     query<Entry>(
-      `select e.id, e.kind, e.description, e.occurred_at, e.actor,
+      `select e.id, e.kind, e.description, e.occurred_at, e.actor, ${personOf("e")},
               (select sum(l.debit) from journal_lines l where l.journal_entry_id = e.id) as total
          from journal_entries e
         where $1 = '' or e.kind::text = $1
@@ -42,7 +44,7 @@ export type EntryDetail = Entry & {
 
 export const getEntry = (id: number) =>
   queryOne<EntryDetail>(
-    `select e.id, e.kind, e.description, e.occurred_at, e.actor, e.sales_order_id, e.payout_id,
+    `select e.id, e.kind, e.description, e.occurred_at, e.actor, ${personOf("e")}, e.sales_order_id, e.payout_id,
             g.purchase_order_id, m.id as movement_id, m.variant_id, v.product_id,
             (select sum(l.debit) from journal_lines l where l.journal_entry_id = e.id) as total
        from journal_entries e
@@ -157,8 +159,8 @@ export const listPayouts = () => query<Payout>(`${payoutSql} order by p.id desc 
 
 /** journal_entry_id: tutarı sıfır olan hakedişin fişi yoktur. */
 export const getPayout = (id: number) =>
-  queryOne<Payout & { actor: Role; journal_entry_id: number | null }>(
-    `select x.*, p.actor, e.id as journal_entry_id
+  queryOne<Payout & { actor: Role; person: string | null; journal_entry_id: number | null }>(
+    `select x.*, p.actor, ${personOf("p")}, e.id as journal_entry_id
        from (${payoutSql} where p.id = $1) x
        join payouts p on p.id = x.id
        left join journal_entries e on e.payout_id = x.id`,

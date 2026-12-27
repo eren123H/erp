@@ -6,6 +6,7 @@ import { listPurchaseOrderLines, listPurchaseOrders } from "@/lib/queries/purcha
 import { listStock, reportsFor } from "@/lib/queries/reports";
 import { listReadyForPurchaseOrder, listWaitlist } from "@/lib/queries/sales";
 import { newVariant, openStock, testDb } from "./helpers";
+import { visitor } from "./session-helpers";
 import { complete, newChannel, sellAndShip } from "./sales-helpers";
 
 const db = testDb();
@@ -122,7 +123,7 @@ test("beklenen adet, listeye sığmayan siparişleri de sayar", async () => {
 });
 
 test("rapor, role göstermeyeceği tutarı vaat etmez", () => {
-  const texts = (role: "admin" | "sales" | "warehouse") => reportsFor(role).map((report) => `${report.title} ${report.question}`).join(" ");
+  const texts = (role: "admin" | "sales" | "warehouse") => reportsFor(visitor(role)).map((report) => `${report.title} ${report.question}`).join(" ");
   expect(texts("admin")).toMatch(/Stok değeri.*ne kadar ediyor/);
   for (const role of ["sales", "warehouse"] as const) expect(texts(role)).not.toMatch(/değer|kaça|ne kadar|kâr/i);
   // Depo yoldaki malı görür, bu yüzden neye sipariş gerektiğini de okuyabilir; Satış göremez.

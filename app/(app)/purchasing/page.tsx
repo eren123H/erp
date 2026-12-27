@@ -14,15 +14,15 @@ import { requirePermission } from "@/lib/session";
 export const metadata: Metadata = { title: "Satın alma" };
 
 export default async function PurchasingPage() {
-  const role = await requirePermission("purchasing.view");
-  const showCost = can(role, "cost.view");
+  const viewer = await requirePermission("purchasing.view");
+  const showCost = can(viewer, "cost.view");
   const orders = await listPurchaseOrders();
   const remaining = orders[0]?.open_total ?? 0;
 
   return (
     <>
       <PageHeader title="Satın alma" description={remaining ? `Tedarikçilerden ${remaining} adet ürün bekleniyor.` : "Beklenen mal yok."}>
-        {can(role, "purchasing.edit") && (
+        {can(viewer, "purchasing.edit") && (
           <Button asChild><Link href="/purchasing/new">Tedarikçiye sipariş ver</Link></Button>
         )}
       </PageHeader>

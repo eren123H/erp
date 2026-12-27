@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BookOpenText, ChartNoAxesColumn, Hourglass, LayoutDashboard, PackageCheck, Shirt, SlidersHorizontal, Truck, UserRound, type LucideIcon,
+  BookOpenText, ChartNoAxesColumn, Hourglass, KeyRound, LayoutDashboard, LogOut, PackageCheck, Shirt, SlidersHorizontal, Truck, UserRound, type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,8 +12,8 @@ import {
 } from "@/components/ui/sidebar";
 import icon from "@/app/icon.svg";
 import { signOut } from "@/lib/actions/session";
-import { roleLabels } from "@/lib/labels";
-import { can, type Permission, type Role } from "@/lib/permissions";
+import { viewerLabel } from "@/lib/labels";
+import { can, type Permission, type Viewer } from "@/lib/permissions";
 import { activeHref } from "./nav";
 
 type Item = { href: string; label: string; icon: LucideIcon; permission?: Permission; badge?: keyof Badges };
@@ -51,11 +51,11 @@ const groups: { label?: string; items: Item[] }[] = [
 const itemClass = "h-11 text-base font-medium md:h-9 md:text-[0.9375rem]";
 
 /** Yan menü. Telefonda çekmece olarak açılır, bilgisayarda simgelere daralır. */
-export function AppSidebar({ role, badges }: { role: Role; badges: Badges }) {
+export function AppSidebar({ viewer, badges }: { viewer: Viewer; badges: Badges }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const visible = groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => !item.permission || can(role, item.permission)) }))
+    .map((group) => ({ ...group, items: group.items.filter((item) => !item.permission || can(viewer, item.permission)) }))
     .filter((group) => group.items.length > 0);
   const active = activeHref(visible.flatMap((group) => group.items.map((item) => item.href)), pathname);
   const close = () => setOpenMobile(false);
@@ -106,15 +106,27 @@ export function AppSidebar({ role, badges }: { role: Role; badges: Badges }) {
       </SidebarContent>
 
       <SidebarFooter className="border-t">
-        <form action={signOut}>
-          <SidebarMenuButton type="submit" tooltip={`Rol: ${roleLabels[role]}. Değiştir`} className={itemClass}>
-            <UserRound aria-hidden="true" />
-            <span className="flex flex-1 items-center justify-between gap-2">
-              <span>Rol: <strong>{roleLabels[role]}</strong></span>
-              <span className="link">Değiştir</span>
-            </span>
-          </SidebarMenuButton>
-        </form>
+        {viewer.isDemo ? (
+          <form action={signOut}>
+            <SidebarMenuButton type="submit" tooltip={`Rol: ${viewerLabel(viewer)}. Değiştir`} className={itemClass}>
+              <UserRound aria-hidden="true" />
+              <span className="flex flex-1 items-center justify-between gap-2">
+                <span>Rol: <strong>{viewerLabel(viewer)}</strong></span>
+                <span className="link">Değiştir</span>
+              </span>
+            </SidebarMenuButton>
+          </form>
+        ) : (
+          <>
+            <p className="truncate px-2 pt-1 font-bold group-data-[collapsible=icon]:hidden">{viewerLabel(viewer)}</p>
+            <SidebarMenuButton asChild tooltip={`${viewerLabel(viewer)}: şifremi değiştir`} className={itemClass}>
+              <Link href="/password" onClick={close}><KeyRound aria-hidden="true" /><span>Şifremi değiştir</span></Link>
+            </SidebarMenuButton>
+            <form action={signOut}>
+              <SidebarMenuButton type="submit" tooltip="Çıkış" className={itemClass}><LogOut aria-hidden="true" /><span>Çıkış</span></SidebarMenuButton>
+            </form>
+          </>
+        )}
       </SidebarFooter>
     </Sidebar>
   );

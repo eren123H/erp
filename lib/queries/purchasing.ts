@@ -3,6 +3,7 @@ import { query, queryOne } from "../db";
 import type { PurchaseStatus } from "../labels";
 import { listLimit } from "../params";
 import type { Role } from "../permissions";
+import { personOf } from "./changes";
 
 export type PurchaseOrder = {
   id: number;
@@ -65,13 +66,14 @@ export type Receipt = {
   id: number;
   received_at: Date;
   actor: Role;
+  person: string | null;
   items: { label: string; quantity: number }[];
   journal_entry_id: number;
 };
 
 export const listReceipts = (orderId: number) =>
   query<Receipt>(
-    `select r.id, r.received_at, r.actor, e.id as journal_entry_id,
+    `select r.id, r.received_at, r.actor, ${personOf("r")}, e.id as journal_entry_id,
             json_agg(json_build_object('label', variant_label(pl.variant_id), 'quantity', l.quantity) order by l.id) as items
        from goods_receipts r
        join goods_receipt_lines l on l.goods_receipt_id = r.id

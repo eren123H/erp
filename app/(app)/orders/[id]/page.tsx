@@ -9,33 +9,35 @@ import { Slip, SlipSection } from "@/components/slip";
 import { OrderStamp } from "@/components/status";
 import { approveOrder, cancelOrder, completeOrder, shipOrder } from "@/lib/actions/sales";
 import { dateTime, isNegative, isZero, money, percent } from "@/lib/format";
-import { actorLabels, returnReasonLabels } from "@/lib/labels";
+import { returnReasonLabels, whoLabel, type OrderStatus } from "@/lib/labels";
 import { recordId } from "@/lib/params";
-import { can, type Role } from "@/lib/permissions";
+import { listOrderSteps, type OrderStep } from "@/lib/queries/changes";
+import { can, type Viewer } from "@/lib/permissions";
 import { listOrderEntryLines } from "@/lib/queries/accounting";
 import {
   getOrder, getOrderBank, getOrderProfit, listOrderLines, listOrderReturns,
   traceReceivable, traceReservations, traceStock, type Order, type OrderLine, type OrderReturn,
 } from "@/lib/queries/sales";
-import { requireRole } from "@/lib/session";
+import { requireViewer } from "@/lib/session";
 
 export async function generateMetadata({ params }: PageProps<"/orders/[id]">): Promise<Metadata> {
   return { title: `Sipariş ${(await params).id}` };
 }
 
 export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
-  const role = await requireRole();
+  const viewer = await requireViewer();
   const id = recordId((await params).id);
   const order = await getOrder(id);
   if (!order) notFound();
 
   // Rolün göremeyeceği bilgi hiç sorgulanmaz, dolayısıyla tarayıcıya da gitmez.
-  const showCost = can(role, "cost.view");
-  const showEntries = can(role, "accounting.view");
+  const showCost = can(viewer, "cost.view");
+  const showEntries = can(viewer, "accounting.view");
   const isShipped = order.shipped_at !== null;
-  const [lines, returns, stock, reservations, receivable, entries, profit, bank] = await Promise.all([
+  const [lines, returns, steps, stock, reservations, receivable, entries, profit, bank] = await Promise.all([
     listOrderLines(id),
     listOrderReturns(id),
+    listOrderSteps(id),
     traceStock(id),
     traceReservations(id),
     isShipped && showEntries ? traceReceivable(id) : [],
@@ -49,7 +51,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold sm:text-3xl">Sipariş {order.id}</h1>
-          <p className="mt-1">{order.channel}, {order.customer} ({order.city})</p>
+          <p className="mt-1">{order.channel}{order.customer && `, ${order.customer} (${order.city})`}</p>
         </div>
         <OrderStamp status={order.status} />
       </div>
@@ -71,7 +73,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
         KDV dahil. {vatNote(lines)}
       </p>
 
-      <Actions order={order} lines={lines} role={role} />
+      <Actions order={order} lines={lines} viewer={viewer} />
 
       {(stock.length > 0 || reservations.length > 0) && (
         <SlipSection title="Stok">
@@ -125,7 +127,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
         <p className="mt-8 text-sm text-muted-foreground">Alacak, kâr ve muhasebe fişleri Yönetici ve Muhasebe rollerinde görünür.</p>
       )}
 
-      <Timeline order={order} returns={returns} />
+      <Timeline order={order} returns={returns} steps={steps} />
     </Slip>
   );
 }
@@ -135,16 +137,16 @@ function vatNote(lines: OrderLine[]) {
   return `KDV oranı ${rates.join(" ve ")}, satış anındaki haliyle.`;
 }
 
-function Actions({ order, lines, role }: { order: Order; lines: OrderLine[]; role: Role }) {
-  const canEdit = can(role, "orders.edit");
-  const canShip = can(role, "orders.ship");
+function Actions({ order, lines, viewer }: { order: Order; lines: OrderLine[]; viewer: Viewer }) {
+  const canEdit = can(viewer, "orders.edit");
+  const canShip = can(viewer, "orders.ship");
   const id = { id: order.id };
   const missing = order.status === "new" ? lines.filter((line) => line.available < line.quantity) : [];
   const buttons = [
     order.status === "new" && canEdit && <ActionButton key="approve" action={approveOrder} fields={id} size="lg">Onayla</ActionButton>,
     order.status === "approved" && canShip && <ActionButton key="ship" action={shipOrder} fields={id} size="lg">Kargola</ActionButton>,
     order.status === "shipped" && canEdit && <ActionButton key="complete" action={completeOrder} fields={id} size="lg">Teslim edildi</ActionButton>,
-    (order.status === "shipped" || order.status === "completed") && can(role, "returns.create") && (
+    (order.status === "shipped" || order.status === "completed") && can(viewer, "returns.create") && (
       <ReturnDialog key="return" orderId={order.id} lines={lines} />
     ),
     (order.status === "new" || order.status === "approved") && canEdit && (
@@ -178,17 +180,22 @@ function Actions({ order, lines, role }: { order: Order; lines: OrderLine[]; rol
   );
 }
 
-function Timeline({ order, returns }: { order: Order; returns: OrderReturn[] }) {
+function Timeline({ order, returns, steps: done }: { order: Order; returns: OrderReturn[]; steps: OrderStep[] }) {
+  /** Adımı yapan. Demo verisinde ve eski siparişlerde bilinmez, yazılmaz. */
+  const by = (status: OrderStatus) => {
+    const step = done.find((step) => step.status === status);
+    return step ? ` (${whoLabel(step.person, step.role)})` : "";
+  };
   const steps = [
-    { key: "created", at: order.created_at, label: `Sipariş geldi (${actorLabels[order.actor]})` },
-    { key: "approved", at: order.approved_at, label: "Onaylandı" },
-    { key: "shipped", at: order.shipped_at, label: "Kargolandı" },
-    { key: "completed", at: order.completed_at, label: "Teslim edildi" },
-    { key: "cancelled", at: order.cancelled_at, label: "İptal edildi" },
+    { key: "created", at: order.created_at, label: `Sipariş geldi (${whoLabel(order.person, order.actor)})` },
+    { key: "approved", at: order.approved_at, label: `Onaylandı${by("approved")}` },
+    { key: "shipped", at: order.shipped_at, label: `Kargolandı${by("shipped")}` },
+    { key: "completed", at: order.completed_at, label: `Teslim edildi${by("completed")}` },
+    { key: "cancelled", at: order.cancelled_at, label: `İptal edildi${by("cancelled")}` },
     ...returns.map((item) => ({
       key: `return-${item.id}`,
       at: item.received_at,
-      label: `İade: ${item.items.map((line) => `${line.quantity} × ${line.label}${line.is_damaged ? " (hasarlı)" : ""}`).join("; ")}. ${returnReasonLabels[item.reason]}.`,
+      label: `İade: ${item.items.map((line) => `${line.quantity} × ${line.label}${line.is_damaged ? " (hasarlı)" : ""}`).join("; ")}. ${returnReasonLabels[item.reason]} (${whoLabel(item.person, item.actor)}).`,
     })),
   ]
     .filter((step): step is { key: string; at: Date; label: string } => step.at !== null)

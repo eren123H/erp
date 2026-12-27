@@ -22,7 +22,8 @@ export function testDb(): Db {
     await admin.query("select pg_advisory_lock(1)");
     await admin.query(`create database ${name} template template_erp`);
     await admin.end();
-    db.pool = new pg.Pool({ connectionString: `${serverUrl}${name}`, max: 10 });
+    // Testin doğrudan yazdıkları terminal komutu sayılır; kişisi belli olmayan yazma reddedilir (015).
+    db.pool = new pg.Pool({ connectionString: `${serverUrl}${name}`, max: 10, options: "-c erp.terminal=on" });
   });
   afterAll(() => db.pool?.end());
   db.rows = async <T>(sql: string, params?: unknown[]) =>

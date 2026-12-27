@@ -1,7 +1,7 @@
 import "server-only";
 import { query, queryOne } from "../db";
 import type { ReturnReason } from "../labels";
-import { can, type Permission, type Role } from "../permissions";
+import { can, type Permission, type Viewer } from "../permissions";
 
 export type ReportSlug = "channel-profit" | "variant-sales" | "returns" | "stock-value" | "payout-check";
 
@@ -27,13 +27,13 @@ export const reports: Report[] = [
 ];
 
 /** Rolün açabildiği raporlar, o role uygun metinle. */
-export function reportsFor(role: Role): Report[] {
+export function reportsFor(viewer: Viewer): Report[] {
   return reports
-    .filter((report) => !report.permission || can(role, report.permission))
+    .filter((report) => !report.permission || can(viewer, report.permission))
     .map((report) => ({
       ...report,
-      ...(!can(role, "cost.view") && report.withoutCost),
-      ...(!can(role, "purchasing.view") && report.withoutPurchasing),
+      ...(!can(viewer, "cost.view") && report.withoutCost),
+      ...(!can(viewer, "purchasing.view") && report.withoutPurchasing),
     }));
 }
 

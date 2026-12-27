@@ -16,8 +16,8 @@ import { requirePermission } from "@/lib/session";
 export const metadata: Metadata = { title: "Bekleyenler" };
 
 export default async function WaitlistPage() {
-  const role = await requirePermission("waitlist.view");
-  const canEdit = can(role, "waitlist.edit");
+  const viewer = await requirePermission("waitlist.view");
+  const canEdit = can(viewer, "waitlist.edit");
   const [rows, closed, variants] = await Promise.all([
     listWaitlist(),
     listClosedWaitlist(),

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/action-form";
+import { ChangeList } from "@/components/change-list";
 import { InputField } from "@/components/field";
 import { FormDialog } from "@/components/form-dialog";
 import { Empty, PageHeader } from "@/components/page-header";
@@ -12,24 +13,26 @@ import { Sheet } from "@/components/slip";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { addVariant, recordCount, recordDamage, recordOpening, reverseMovement, updateProduct, updateReorderLevel, updateVariantCodes } from "@/lib/actions/stock";
 import { dateTime, money, percent, signed } from "@/lib/format";
-import { actorLabels, movementLabels } from "@/lib/labels";
+import { movementLabels, whoLabel } from "@/lib/labels";
 import { param, recordId } from "@/lib/params";
-import { can, type Role } from "@/lib/permissions";
+import { listChanges } from "@/lib/queries/changes";
+import { can, type Viewer } from "@/lib/permissions";
 import { getProduct, getVariantCost, listMovements, type Movement, type VariantStock } from "@/lib/queries/products";
-import { requireRole } from "@/lib/session";
+import { requireViewer } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata({ params }: PageProps<"/products/[id]">): Promise<Metadata> {
-  await requireRole();
+  await requireViewer();
   const product = await getProduct(recordId((await params).id), false);
   return { title: product?.name ?? "Ürün" };
 }
 
 export default async function ProductPage({ params, searchParams }: PageProps<"/products/[id]">) {
-  const role = await requireRole();
-  const product = await getProduct(recordId((await params).id), can(role, "waitlist.view"));
+  const viewer = await requireViewer();
+  const product = await getProduct(recordId((await params).id), can(viewer, "waitlist.view"));
   if (!product) notFound();
 
+  const changes = await listChanges("products", product.id);
   const query = await searchParams;
   const requested = Number(param(query, "variant"));
   const variant = product.variants.find(({ id }) => id === requested) ?? product.variants[0];
@@ -41,7 +44,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
         title={product.name}
         description={`${product.category}. Fiyatı ${money(product.price)} TL, içinde ${percent(product.vat_rate)} KDV var.`}
       >
-        {can(role, "products.edit") && (
+        {can(viewer, "products.edit") && (
           <>
             <FormDialog action={updateProduct} trigger="Ürünü düzenle" title="Ürünü düzenle" description="Yeni fiyat ve KDV yalnızca bundan sonraki siparişlere uygulanır." submit="Kaydet">
               <input type="hidden" name="id" value={product.id} />
@@ -66,8 +69,15 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
           <p className="mb-4 text-sm text-muted-foreground">Hareketlerini görmek için bir bedene dokunun.</p>
           <SizeGrid productId={product.id} variants={product.variants} selected={variant?.id} />
         </Sheet>
-        {variant && <VariantPanel key={variant.id} variant={variant} role={role} movementId={Number(param(query, "movement"))} />}
+        {variant && <VariantPanel key={variant.id} variant={variant} viewer={viewer} movementId={Number(param(query, "movement"))} />}
       </div>
+
+      {changes.length > 0 && (
+        <Sheet className="mt-5">
+          <h2 className="mb-1 font-bold text-primary">Değişiklikler</h2>
+          <ChangeList changes={changes} />
+        </Sheet>
+      )}
     </>
   );
 }
@@ -80,11 +90,11 @@ const CodeFields = ({ variant }: { variant?: VariantStock }) => (
 );
 
 /** movementId: İz ekranından ya da fişten gelindiyse işaretlenecek hareket. */
-async function VariantPanel({ variant, role, movementId }: { variant: VariantStock; role: Role; movementId: number }) {
-  const showCost = can(role, "cost.view");
-  const canAdjust = can(role, "stock.adjust");
+async function VariantPanel({ variant, viewer, movementId }: { variant: VariantStock; viewer: Viewer; movementId: number }) {
+  const showCost = can(viewer, "cost.view");
+  const canAdjust = can(viewer, "stock.adjust");
   const [movements, cost] = await Promise.all([
-    listMovements(variant.id, can(role, "purchasing.view")),
+    listMovements(variant.id, can(viewer, "purchasing.view")),
     showCost ? getVariantCost(variant.id) : undefined,
   ]);
   // Geri alınan açılış sayılmaz: doğrusu yeniden girilebilsin.
@@ -131,7 +141,7 @@ async function VariantPanel({ variant, role, movementId }: { variant: VariantSto
             )}
           </>
         )}
-        {can(role, "products.edit") && (
+        {can(viewer, "products.edit") && (
           <>
             {!hasMovement && (
               <FormDialog action={recordOpening} trigger="Açılış stoku gir" triggerVariant="default" title={`Açılış stoku: ${variant.color}, ${variant.size}`} description="ERP’ye geçerken rafta zaten duran ürünler için. Sonradan gelenler mal kabulle girer." submit="Açılışı kaydet">
@@ -175,7 +185,7 @@ async function VariantPanel({ variant, role, movementId }: { variant: VariantSto
                 <TableCell className="num">{movement.on_hand_after}</TableCell>
                 {canAdjust && (
                   <TableCell className="px-0 text-right">
-                    {movement.is_reversible && (movement.type !== "opening" || can(role, "products.edit")) && (
+                    {movement.is_reversible && (movement.type !== "opening" || can(viewer, "products.edit")) && (
                       <ActionButton action={reverseMovement} fields={{ id: movement.id }} variant="link" size="sm" className="px-0" title="Kaydı silmez, tersini yazar">
                         Geri al
                       </ActionButton>
@@ -212,7 +222,7 @@ function MovementSource({ movement }: { movement: Movement }) {
         <>, <Link className="link" href={`/purchasing/${movement.purchase_order_id}`}>satın alma {movement.purchase_order_id}</Link></>
       )}
       <span className="block text-muted-foreground">
-        {[movement.note, movement.reversed_by && `${movement.reversed_by} numaralı kayıtla geri alındı`, actorLabels[movement.actor]].filter(Boolean).join(", ")}
+        {[movement.note, movement.reversed_by && `${movement.reversed_by} numaralı kayıtla geri alındı`, whoLabel(movement.person, movement.actor)].filter(Boolean).join(", ")}
       </span>
     </>
   );

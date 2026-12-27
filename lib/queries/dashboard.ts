@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { query, queryOne } from "../db";
 import type { OrderStatus, ReturnReason } from "../labels";
-import { can, type Permission, type Role } from "../permissions";
+import { can, type Permission, type Viewer } from "../permissions";
 
 // ------------------------------------------------------------------- Dönem
 
@@ -29,9 +29,9 @@ export const metricsOf = {
 } as const satisfies Record<string, readonly MetricKey[]>;
 export type Lens = keyof typeof metricsOf;
 
-export function lensFor(role: Role): Lens {
-  if (can(role, "cost.view")) return "profit";
-  return can(role, "orders.edit") ? "sales" : "units";
+export function lensFor(viewer: Viewer): Lens {
+  if (can(viewer, "cost.view")) return "profit";
+  return can(viewer, "orders.edit") ? "sales" : "units";
 }
 
 /** Oranların değişimi yüzde değil puan farkıdır: %20'den %22'ye 2 puan. */
@@ -289,21 +289,21 @@ export type OpenWork = Partial<Record<Exclude<WorkKey, "payout_due">, number> & 
  * Bekleyen işler. Rolün izni yoksa sorgusu hiç çalışmaz. Menü ile panel aynı
  * sayıları kullanır; cache sayesinde sayfa başına bir kez sorulur.
  */
-export const getOpenWork = cache(async (role: Role): Promise<OpenWork> => {
+export const getOpenWork = cache(async (viewer: Viewer): Promise<OpenWork> => {
   const columns = (Object.keys(work) as WorkKey[])
-    .filter((key) => can(role, work[key][0]))
+    .filter((key) => can(viewer, work[key][0]))
     .map((key) => `(${work[key][1]}) as ${key}`);
   return (await queryOne<OpenWork>(`select ${columns.join(", ")}`))!;
 });
 
-export type RecentOrder = { id: number; customer: string; channel: string; status: OrderStatus; created_at: Date; gross: string };
+export type RecentOrder = { id: number; customer: string | null; channel: string; status: OrderStatus; created_at: Date; gross: string };
 
 export const listRecentOrders = () =>
   query<RecentOrder>(
     `select o.id, cu.name as customer, c.name as channel, o.status, o.created_at, a.gross
        from sales_orders o
        join channels c on c.id = o.channel_id
-       join customers cu on cu.id = o.customer_id
+       left join customers cu on cu.id = o.customer_id
        join sales_order_amounts a on a.sales_order_id = o.id
       order by o.id desc limit 7`,
   );

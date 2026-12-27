@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { receiveGoods } from "@/lib/actions/purchasing";
 import { date, dateTime, money } from "@/lib/format";
-import { actorLabels } from "@/lib/labels";
+import { whoLabel } from "@/lib/labels";
 import { recordId } from "@/lib/params";
 import { can } from "@/lib/permissions";
 import { getPurchaseOrder, listPurchaseOrderLines, listReceipts } from "@/lib/queries/purchasing";
@@ -21,21 +21,21 @@ export async function generateMetadata({ params }: PageProps<"/purchasing/[id]">
 }
 
 export default async function PurchaseOrderPage({ params }: PageProps<"/purchasing/[id]">) {
-  const role = await requirePermission("purchasing.view");
+  const viewer = await requirePermission("purchasing.view");
   const id = recordId((await params).id);
   const order = await getPurchaseOrder(id);
   if (!order) notFound();
   // Bekleyenleri göremeyen rol için bu bilgi hiç sorgulanmaz.
-  const showWaiting = can(role, "waitlist.view");
+  const showWaiting = can(viewer, "waitlist.view");
   const [lines, receipts, ready] = await Promise.all([
     listPurchaseOrderLines(id, showWaiting),
     listReceipts(id),
     showWaiting ? listReadyForPurchaseOrder(id) : [],
   ]);
 
-  const showCost = can(role, "cost.view");
-  const showEntry = can(role, "accounting.view");
-  const canReceive = can(role, "purchasing.receive") && order.remaining > 0;
+  const showCost = can(viewer, "cost.view");
+  const showEntry = can(viewer, "accounting.view");
+  const canReceive = can(viewer, "purchasing.receive") && order.remaining > 0;
   const waitingNext = lines.reduce((sum, line) => sum + (line.waiting_next ?? 0), 0);
 
   // Mal kabulde telefonda yer, "şimdi gelen" kutusuna kalsın.
@@ -142,7 +142,7 @@ export default async function PurchaseOrderPage({ params }: PageProps<"/purchasi
             {receipts.map((receipt) => (
               <li key={receipt.id} className="border-b py-2.5 last:border-0">
                 <p className="font-semibold">
-                  {dateTime(receipt.received_at)}, {actorLabels[receipt.actor]}
+                  {dateTime(receipt.received_at)}, {whoLabel(receipt.person, receipt.actor)}
                   {showEntry && (
                     <>, <Link href={`/accounting/entries/${receipt.journal_entry_id}`} className="link">fiş {receipt.journal_entry_id}</Link></>
                   )}

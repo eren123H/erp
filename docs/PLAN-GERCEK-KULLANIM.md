@@ -1,6 +1,6 @@
 # Gerçek kullanım planı
 
-27 Aralık 2026. **Durum: Eren planı ve Aşama 6'yı onayladı; Aşama 6 canlıda.** Sonraki aşamaların kural değişiklikleri kendi aşamasından önce ayrıca sorulur.
+27 Aralık 2026. **Durum: Aşama 6 ve 7 canlıda.** Sonraki aşamaların kural değişiklikleri kendi aşamasından önce ayrıca sorulur.
 
 ## Kim için, hangi ihtiyaç
 
@@ -32,10 +32,72 @@
 
 ## Aşama 7: Gerçek giriş
 
-- Kullanıcı adı ve şifre; hesabı yönetici açar, dışarıdan üye olunmaz. Demoda rol seçimi kalır.
-- Kimin yaptığı kaydı: stok, sipariş durumu, fiyat ve oran değişiklikleri. Eski kayıtlarda yalnızca rol görünür.
-- Gerçek kurulumda sipariş girerken müşteri adı istenmez, bekleyenler ekranı kapalıdır (karar 2)
-- **Biter:** Çerezi elle değiştiren giremez. "Bu siparişi kim iptal etti, bu fiyatı kim değiştirdi" yanıtlanır. Bu aşama bitmeden gerçek veri internete konmaz.
+**Eren onayladı, 27 Aralık 2026. Aynı gün bitti ve canlıya çıktı; "Biter" maddelerinin hepsi testle, akışlar ayrıca tarayıcıda denendi.**
+
+Bugün rol seçmek yetiyor; bu yüzden gerçek veri yalnızca satıcının kendi bilgisayarında durabiliyor. Bu aşamadan sonra program internette de çalışır ve her işin kimin yaptığı bilinir. Demoda ziyaretçi için hiçbir şey değişmez.
+
+### Ekranlar
+
+- **Giriş:** kullanıcı adı ve şifre. Dışarıdan üye olunmaz.
+- **Ayarlar, Kullanıcılar** (yalnızca yönetici): kişi ekle, rollerini değiştir, hesabı kapat, şifresini sıfırla. Hesap silinmez, kapatılır; yoksa geçmişteki adı kaybolur.
+- **Menünün altında kendi adı:** şifremi değiştir, çıkış.
+- **Kim yaptı:** siparişteki "Ne zaman ne oldu" satırlarında ve stok hareketlerinde ad yazar. Ürün ve kanal sayfasına "Değişiklikler" bölümü gelir: eski fiyat, yeni fiyat, kim, ne zaman.
+
+### Kurallar
+
+1. **Şifre saklanmaz, özeti saklanır.** Özet, şifreden hesaplanan ama şifreye geri çevrilemeyen bir koddur (scrypt). Şifre en az 15 karakterdir; "üç dört kelimelik cümle" önerilir, büyük harf ya da rakam zorunluluğu yoktur. Çok bilinen ya da kullanıcı adını içeren şifre reddedilir.
+2. **Oturum veritabanındadır.** Çerezde yalnızca rastgele bir anahtar durur, veritabanında onun özeti. Rol her istekte veritabanından okunur; kapatılan hesap ya da değişen rol bir sonraki tıklamada geçerli olur. Oturum 7 gün kullanılmazsa, en geç 30 günde kapanır.
+3. **Yanlış deneme yavaşlatılır.** Beş yanlıştan sonra bekleme başlar ve uzar, en çok 15 dakika. Ekranda "Çok deneme oldu, X dakika sonra deneyin" yazar; kayıtlı olmayan adda da aynısı çıkar. Daha önce giriş yapmış tarayıcı ayrı sayılır, yoksa kullanıcı adını bilen herkes o kişiyi dışarıda tutabilirdi. Şifre yenilenince eski denemeler silinir; şifresini unutan, yenisiyle hemen girer.
+4. **İlk yönetici terminalden açılır** (`npm run user:admin`; kendi bilgisayarındaki kurulumda `-- --empty` ile, program açıkken). "Siteyi ilk açan yönetici olur" yolu seçilmedi, çünkü internette ilk açan başkası olabilir. Komut hangi veritabanına yazdığını söyler, şifreyi ekrana yazmadan sorar. Yöneticinin unuttuğu şifre de böyle yenilenir.
+5. **Çalışanın şifresini yönetici sıfırlar.** Program 24 saat geçerli geçici bir şifre üretir. Kişi onu değiştirene kadar hiçbir ekran ve işlem açılmaz. Sıfırlanınca kişinin bütün oturumları, kendisi değiştirince öteki oturumları kapanır (çalınan telefon böyle dışarıda kalır). E-posta gönderilmez.
+6. **Bir kişinin birden çok rolü olabilir.** Bugün hakedişi yalnızca Muhasebe girebiliyor; tek başına çalışan satıcı kendi parasını kaydedemezdi. Hem sipariş girip hem kargolayan çalışan da böyle çözülür, kârı yine görmez. Kayda, o işe izin veren rol yazılır (hakedişte Muhasebe).
+7. **Son yönetici kapatılamaz**, yöneticiliği alınamaz, şifresi siteden sıfırlanamaz. Geçici şifresini henüz değiştirmemiş yönetici sayılmaz; süresi dolarsa içeride yönetici kalmazdı.
+8. **Kim yaptı bilgisini veritabanı yazar.** Fiyat, oran, sipariş durumu ve kullanıcı değişiklikleri tetikleyiciyle (kayıt değişince veritabanının kendiliğinden çalıştırdığı kural) deftere işlenir. Ekran unutsa bile kayıt düşer; defter silinmez ve değiştirilmez. Gerçek kurulumda kişisi belli olmayan işlem reddedilir; terminal komutu deftere "terminal" diye yazılır. Şifre özeti deftere hiç girmez, yalnızca "şifre değişti" yazar.
+9. **Eski kayıtlarda** varsa rol görünür. Onay, teslim, iptal, fiyat ve oran değişikliğinde bugün rol de tutulmuyor, geçmişi tamamlanamaz.
+10. **Gerçek kurulumda müşteri adı sorulmaz**, Bekleyenler ekranı ve ona giden bağlantılar kapalıdır (karar 2). Aşama 6'daki boş kurulumda girilmiş adlar siparişten ayrılıp silinir; siparişler kalır.
+11. **Demo ile kullanıcı bir arada olmaz.** Kullanıcı varken demo işareti açılamaz, demoda kullanıcı eklenemez ve şifreli giriş kapalıdır.
+
+### Yöntem: hazır kütüphane yerine küçük kendi kodumuz
+
+Planın ilk halinde Better Auth yazıyordu. Belgelerine bakınca öneri değişti:
+
+| | Better Auth | Kendi kodumuz (seçilen) |
+|---|---|---|
+| Yeni bağımlılık | 1 paket, onun 17 bağımlılığı | Yok, Node.js içindeki `crypto` yeter |
+| Kullanıcı adıyla giriş | Var, ama her kişiye e-posta da ister | İstemez |
+| Güvenlik yaması | Başkaları bulur ve düzeltir, biz güncelleriz | Az kod, ama hatayı bulan da düzelten de biziz |
+| Kim yaptı kaydı, roller | Yine kendimiz yazarız | Aynı |
+
+Next.js belgesi genel olarak kütüphane önerir. Bizde üyelik, sosyal hesapla giriş ve e-postayla şifre yenileme olmadığı için geriye kalan iş küçük: özet, oturum, deneme sınırı. Bu karar ancak yukarıdaki kuralların hepsi yazılırsa savunulur; bu yüzden bu bölüm ayrı bir ajana yalnızca güvenlik için denetletilir. İleride e-postayla şifre yenileme ya da iki adımlı giriş istenirse kütüphane yeniden değerlendirilir.
+
+### Sıra
+
+Her adımda önce test yazılır.
+
+1. Tablolar (`014`): kullanıcı, oturum, yanlış denemeler; demo ile kullanıcı ayrımı. İlk yönetici komutu.
+2. Giriş, çıkış, şifre değiştirme, Kullanıcılar ekranı. `lib/session.ts` tek kapı olarak kalır.
+3. Birden çok rol: `can()` kişinin bütün rollerine bakar. `run()` işe hem kişiyi hem o işe izin veren rolü verir. Menüde ve yetki ekranında rol yerine ad görünür.
+4. Kim yaptı (`015`): kişi sütunları ve değişiklik defteri. Yazan bütün işlemler (bugün 29 çağrı) `lib/db.ts` içinde tek yoldan geçer: aynı bağlantıda ve aynı işlemde önce kişi, sonra iş. Stok ve kargolama fonksiyonlarına dokunulmaz.
+5. Kim yaptı ekranları. Müşteri adının kalkması: `customer_id` boş olabilir, siparişi okuyan üç sorgu müşterisiz siparişi de gösterir. Bekleyenler'in kapanması: sayfa, dört işlem, menü, ürün, satın alma ve panel.
+6. Güvenlik denetimi, tarayıcıda deneme, belgeler.
+
+`npm run dev:local -- --empty` artık rol seçtirmez, gerçek kurulum gibi şifre sorar; `LOCAL_ROLE_LOGIN` kalkar.
+
+### Biter
+
+- Uydurma, süresi geçmiş ya da kapatılmış hesaba ait çerezle hiçbir ekran açılmaz, hiçbir işlem çalışmaz. Bütün ekranlar ve işlemler tek tek denenir.
+- Demo olmayan kurulumda rol çerezi işe yaramaz.
+- Veritabanında ne şifre ne de oturum anahtarı açık halde bulunur.
+- Beş yanlıştan sonra bekleme başlar, ama daha önce giriş yapmış tarayıcı girebilir. Geçici şifreyle giren, şifresini değiştirmeden hiçbir şey açamaz.
+- Aynı anda gelen iki istek son yöneticiyi kapatamaz.
+- Bir kişi siparişi iptal eder, bir başkası fiyatı değiştirir; ikisi de ekranda adıyla görünür. Aynı bağlantıdan arka arkaya geçen iki kişinin işi karışmaz.
+- Satış + Depo rolündeki kişiyle bütün ekranlar gezilir; maliyet ve kâr hiçbir yerde çıkmaz. Yalnızca Satış rolü yoldaki malı görmez.
+- Tek kişi sipariş girer, kargolar ve hakedişi kaydeder. Bölüm 6'daki 490 / 1.688 / −160 yine çıkar.
+- Demo bugünkü gibi çalışır.
+
+### Bu aşamada yok
+
+E-postayla şifre yenileme, iki adımlı giriş, gerçek bir işletme için ayrı yayın (Aşama 11; ücretli barındırma ister).
 
 ## Aşama 8: Sipariş ve kargo, dosyayla
 
@@ -76,6 +138,7 @@ Dışarıdan gelen durumun karşılığı:
 ## Aşama 11: Gerçek işletmeyle deneme
 
 - Ücretli barındırma, günlük yedek, KVKK ve fatura için uzman görüşü
+- Giriş adresine barındırıcıda istek sınırı. Her istekte başka ad yazan biri deneme sınırına takılmaz; içeri giremez ama gerçek girişi saniyelerce bekletebilir (denetimde ölçüldü: 80 istekle 0,2 saniye yerine 3,9 saniye). Açık oturumlar etkilenmez.
 - **Biter:** Bir işletme programı eski düzeniyle yan yana kullanır; stok ve geçmiş bir ayın ödeme rakamları tutar.
 
 ## Kod olmayan ön koşul
@@ -90,7 +153,8 @@ Aşama 8'den önce bir satıcıyla konuşmak ve kişisel bilgisi silinmiş birer
 | TASARIM 2 ve 10 | Pazaryeri bağlantısı kapsama girer, Aşama 6-11 eklenir | Aşama 6 |
 | TASARIM bölüm 9 | Gece sıfırlaması yalnızca demoda | Aşama 6 |
 | Aşama 5'in açığı | Tanıtım kaydı ertelenir, çünkü ekranlar değişecek | Aşama 6 |
-| TASARIM 4 | Şifreli giriş ve yeni izin satırları. Yeni kütüphane: Better Auth | Aşama 7 |
+| TASARIM 4 | Şifreli giriş, bir kişiye birden çok rol, Kullanıcılar ekranı. Yeni kütüphane yok (önceki öneri Better Auth'tu). | Aşama 7 |
+| Boş kurulumdaki veriler | Aşama 6'da girilmiş müşteri adları silinir | Aşama 7 |
 | TASARIM 7 ve 8 | Onayı ve teslimi sistem de yapabilir | Aşama 8 |
 | TASARIM 15 | Kâra diğer pazaryeri kesintileri girer | Aşama 9 |
 | CLAUDE.md "gerçek pazaryeri adı yok" | Yalnızca demo için geçerli olur | Aşama 10 |
@@ -110,6 +174,11 @@ e-Fatura gönderimi, kısmi sevk, bölünen paketin otomatik işlenmesi, otomati
 - `seed_demo` sabit numaralara ve sabit rastgele sıraya dayanır; yeni demo verisi döngüden sonra, `random()` kullanmadan eklenir.
 - Satır bilgisi (fiyat, komisyon) `p_lines` içinde gider, tutarlar JSON'da metin olarak taşınır. Fonksiyonun parametreleri değişecekse önce `drop function` yazılır; yoksa PostgreSQL ikinci bir sürüm açar.
 - Dış durum `order_status` türüne eklenmez, ayrı sütunda tutulur.
+- Şifre özeti: scrypt N=2^15, r=8, p=3; `maxmem` elle verilir (varsayılan sınırla hata veriyor, denendi), eşzamansız sürüm kullanılır, ayar özetin yanında saklanır. Deneme önce tek SQL ile sayılır, sonra özet hesaplanır; kayıtlı olmayan adda da sahte özet hesaplanır, yoksa cevabın hızı adın kayıtlı olmadığını ele verir.
+- Kişi bilgisi `set_config(..., true)` ile yalnızca o işlem boyunca geçerlidir. Bağlantıya kalıcı yazılırsa sıradaki kişinin işi öncekinin adına kaydolur.
+- `movement_history` görünümü sonradan eklenen sütunu göstermez, yenilenir; yeni sütun sona eklenir.
+- Bekleyenler izni kapanınca panelin son kutusu Satış rolüne yoldaki malı göstermeye başlar. O kutu `purchasing.view` iznine bağlanır.
+- Test veritabanı demo değildir; test bağlantısı bir deneme kullanıcısıyla açılır.
 
 ## Doğrulanmamış olanlar
 
@@ -129,3 +198,6 @@ e-Fatura gönderimi, kısmi sevk, bölünen paketin otomatik işlenmesi, otomati
 - Neon fiyatları ve yedek: https://neon.com/pricing, https://neon.com/docs/manage/backups
 - Pazaryeri belgeleri: https://developers.trendyol.com/docs/webhook-model, https://developer.n11.com/documentation/n11-siparis-entegrasyonu/siparis-listeleme-servisi/
 - Giriş için Next.js önerisi: https://nextjs.org/docs/app/guides/authentication
+- Better Auth: https://better-auth.com/docs/plugins/username, https://better-auth.com/docs/plugins/admin
+- Şifre özeti ve uzunluğu: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html, https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
+- Oturum ve deneme sınırı: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html, https://community.owasp.org/Slow_Down_Online_Guessing_Attacks_with_Device_Cookies

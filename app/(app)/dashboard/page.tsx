@@ -23,7 +23,7 @@ import {
   type TopProduct, type WaitingVariant,
 } from "@/lib/queries/dashboard";
 import { getSetup } from "@/lib/queries/settings";
-import { requireRole } from "@/lib/session";
+import { requireViewer } from "@/lib/session";
 import { isDemo } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
@@ -95,14 +95,14 @@ const productColumns = (rows: TopProduct[]): Column<TopProduct>[] => [
   { title: "Satılabilir", isNumber: true, cell: (row) => row.available },
 ];
 
-const orderColumns: Column<RecentOrder>[] = [
+const orderColumns = (withCustomer: boolean): Column<RecentOrder>[] => [
   { title: "No", cell: (row) => <Link href={`/orders/${row.id}`} className="link tabular-nums">{row.id}</Link> },
-  {
+  ...(withCustomer ? [{
     title: "Müşteri",
-    cell: (row) => <>{row.customer}<div className="text-[0.8125rem] text-muted-foreground @sm/panel:hidden">{row.channel}</div></>,
-  },
+    cell: (row: RecentOrder) => <>{row.customer}<div className="text-[0.8125rem] text-muted-foreground @sm/panel:hidden">{row.channel}</div></>,
+  }] : []),
   // Dar kutuda kanal müşterinin altına iner.
-  { title: "Kanal", className: "hidden @sm/panel:table-cell", cell: (row) => row.channel },
+  { title: "Kanal", className: withCustomer ? "hidden @sm/panel:table-cell" : undefined, cell: (row) => row.channel },
   { title: "Durum", cell: (row) => <OrderStatusText status={row.status} /> },
   { title: "Tutar (TL)", isNumber: true, cell: (row) => money(row.gross) },
 ];
@@ -162,34 +162,35 @@ function BalanceList({ balances }: { balances: Balances }) {
 }
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const role = await requireRole();
+  const viewer = await requireViewer();
   const setup = await getSetup();
   if (!setup.has_order) {
     return (
       <Slip>
         <h1 className="text-2xl font-bold">Üç adımda kurulum</h1>
         <p className="mt-1 mb-3 text-muted-foreground">Sipariş girilince panel burada açılır.</p>
-        <SetupSteps setup={setup} role={role} />
+        <SetupSteps setup={setup} viewer={viewer} />
       </Slip>
     );
   }
 
   const period = parsePeriod(param(await searchParams, "days"));
-  const lens = lensFor(role);
-  const canSeeIncoming = can(role, "purchasing.view");
-  const canSeeAccounting = can(role, "accounting.view");
-  // Son kutu role göre: muhasebeyi görene para, satışa bekleyen müşteri, depoya yoldaki mal.
-  const lastPanel = canSeeAccounting ? "money" : can(role, "waitlist.edit") ? "waiting" : "incoming";
+  const lens = lensFor(viewer);
+  const canSeeIncoming = can(viewer, "purchasing.view");
+  const canSeeAccounting = can(viewer, "accounting.view");
+  // Son kutu role göre: muhasebeyi görene para, satışa bekleyen müşteri, depoya yoldaki mal. Gerçek kurulumda
+  // bekleyen listesi kapalıdır; satışa yerine yoldaki mal çıkmaz, onu görme izni yoktur.
+  const lastPanel = canSeeAccounting ? "money" : can(viewer, "waitlist.edit") ? "waiting" : canSeeIncoming ? "incoming" : null;
 
   const [demo, metrics, buckets, costs, channels, work, due, products, sizes, reasons, topReturned, orders, shelf, balances, waiting, incoming] =
     await Promise.all([
       isDemo(),
       listMetrics(period, lens),
       listBuckets(period, lens),
-      can(role, "cost.view") ? getCostSplit(period) : [],
+      can(viewer, "cost.view") ? getCostSplit(period) : [],
       listChannelShares(period, lens),
-      getOpenWork(role),
-      can(role, "accounting.edit") ? listDueChannels() : null,
+      getOpenWork(viewer),
+      can(viewer, "accounting.edit") ? listDueChannels() : null,
       listTopProducts(period, lens),
       listShoeSizes(period),
       listReturnReasons(period),
@@ -212,7 +213,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         description={`${dayName(new Date())}. Rakamlar son ${label} için${hasChange ? `, oklar önceki ${label} ile karşılaştırır` : ""}.`}
       >
         <PeriodLinks period={period} />
-        {demo && can(role, "orders.edit") && <ActionButton action={createSampleOrder}>Örnek sipariş getir</ActionButton>}
+        {demo && can(viewer, "orders.edit") && <ActionButton action={createSampleOrder}>Örnek sipariş getir</ActionButton>}
       </PageHeader>
 
       <div className="grid gap-3 @2xl:grid-cols-2 @min-[60rem]:grid-cols-12 @min-[60rem]:gap-4 *:min-w-0">
@@ -262,10 +263,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <Panel title="Son siparişler" href="/orders" className="@min-[60rem]:col-span-5">
           {orders.length === 0
             ? <Empty>Henüz sipariş yok.</Empty>
-            : <DataTable rows={orders} rowKey={(row) => row.id} columns={orderColumns} />}
+            : <DataTable rows={orders} rowKey={(row) => row.id} columns={orderColumns(demo)} />}
         </Panel>
 
-        <Panel title="Azalan bedenler" note="şu an" href="/reports/stock-value" linkText={`Hepsi (${shelf.total})`} className="@min-[60rem]:col-span-4">
+        <Panel title="Azalan bedenler" note="şu an" href="/reports/stock-value" linkText={`Hepsi (${shelf.total})`} className={lastPanel ? "@min-[60rem]:col-span-4" : "@min-[60rem]:col-span-7"}>
           {shelf.rows.length === 0
             ? <Empty>Sınırın altına inen beden yok.</Empty>
             : <DataTable rows={shelf.rows} rowKey={(row) => row.variant_id} columns={lowColumns(canSeeIncoming)} />}

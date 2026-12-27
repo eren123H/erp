@@ -14,13 +14,13 @@ import { orderStatusLabels, type OrderStatus } from "@/lib/labels";
 import { lastPage, pageNumber, param } from "@/lib/params";
 import { can } from "@/lib/permissions";
 import { countOrders, listChannels, listOrders } from "@/lib/queries/sales";
-import { requireRole } from "@/lib/session";
+import { requireViewer } from "@/lib/session";
 import { isDemo } from "@/lib/settings";
 
 export const metadata: Metadata = { title: "Siparişler" };
 
 export default async function OrdersPage({ searchParams }: PageProps<"/orders">) {
-  const role = await requireRole();
+  const viewer = await requireViewer();
   const params = await searchParams;
   const status = param(params, "status");
   const channelId = param(params, "channel");
@@ -36,11 +36,11 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
   return (
     <>
       <PageHeader title="Siparişler" description={
-          can(role, "accounting.view")
+          can(viewer, "accounting.view")
             ? "Sipariş numarasına dokununca o siparişin stokta, muhasebede ve kârda bıraktığı iz açılır."
             : "Sipariş numarasına dokununca ayrıntısı ve stokta bıraktığı iz açılır."
         }>
-        {can(role, "orders.edit") && (
+        {can(viewer, "orders.edit") && (
           <>
             {demo && <ActionButton action={createSampleOrder}>Örnek sipariş getir</ActionButton>}
             <Button asChild variant={demo ? "outline" : "default"}><Link href="/orders/new">Sipariş gir</Link></Button>
@@ -86,7 +86,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
                 <TableHead>Ürünler</TableHead>
                 <TableHead className="num">Tutar (TL)</TableHead>
                 <TableHead>Kanal</TableHead>
-                <TableHead>Müşteri</TableHead>
+                {demo && <TableHead>Müşteri</TableHead>}
                 <TableHead>Geldiği an</TableHead>
               </TableRow>
             </TableHeader>
@@ -100,7 +100,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
                   <TableCell className="min-w-44 whitespace-pre-line sm:min-w-64">{order.items}</TableCell>
                   <TableCell className="num">{money(order.gross)}</TableCell>
                   <TableCell>{order.channel}</TableCell>
-                  <TableCell>{order.customer}, {order.city}</TableCell>
+                  {demo && <TableCell>{order.customer}, {order.city}</TableCell>}
                   <TableCell>{dateTime(order.created_at)}</TableCell>
                 </TableRow>
               ))}

@@ -16,8 +16,8 @@ import { requirePermission } from "@/lib/session";
 export const metadata: Metadata = { title: "Hakediş" };
 
 export default async function PayoutsPage() {
-  const role = await requirePermission("accounting.view");
-  const canEdit = can(role, "accounting.edit");
+  const viewer = await requirePermission("accounting.view");
+  const canEdit = can(viewer, "accounting.edit");
   const [due, items, payouts] = await Promise.all([listDueChannels(), listDueItems(), listPayouts()]);
 
   return (

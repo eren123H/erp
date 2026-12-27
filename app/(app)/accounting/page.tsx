@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { dateTime, money } from "@/lib/format";
-import { actorLabels, journalKindLabels } from "@/lib/labels";
+import { journalKindLabels, whoLabel } from "@/lib/labels";
 import { lastPage, pageNumber, param } from "@/lib/params";
 import { listEntries } from "@/lib/queries/accounting";
 import { requirePermission } from "@/lib/session";
@@ -57,7 +57,7 @@ export default async function EntriesPage({ searchParams }: PageProps<"/accounti
                   <TableCell>{dateTime(entry.occurred_at)}</TableCell>
                   <TableCell className="whitespace-normal sm:min-w-64">{entry.description}</TableCell>
                   <TableCell className="num">{money(entry.total)}</TableCell>
-                  <TableCell>{actorLabels[entry.actor]}</TableCell>
+                  <TableCell>{whoLabel(entry.person, entry.actor)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

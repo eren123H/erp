@@ -10,6 +10,7 @@ type Previous = ActionResult | null;
 
 const reasons: readonly ReturnReason[] = ["size", "defect", "changed_mind", "wrong_item", "other"];
 
+/** Yalnızca demoda sorulur; gerçek kurulumda formda gönderilse bile okunmaz. */
 const customer = (form: FormData) => [
   text(form, "customer_name", "Müşteri adı", 60),
   text(form, "customer_city", "Şehir", 40),
@@ -23,17 +24,17 @@ export async function createSampleOrder() {
 }
 
 export async function createOrder(_: Previous, form: FormData) {
-  return run("orders.edit", async (role) => {
+  return run("orders.edit", async (role, viewer) => {
     // Boş bırakılan fiyat ve kesinti gönderilmez; veritabanı üründeki ve kanaldakini kullanır.
     const commission = optional(form, "commission_rate", () => rate(form, "commission_rate", "Komisyon oranı"));
     const shipping = optional(form, "shipping_fee", () => fee(form, "shipping_fee", "Kargo bedeli"));
-    if ((commission !== null || shipping !== null) && !can(role, "settings.edit")) {
+    if ((commission !== null || shipping !== null) && !can(viewer, "settings.edit")) {
       throw new InputError("Kesintiyi yalnızca yönetici değiştirebilir.");
     }
     const items = lines(form, false).map((line) => (commission === null ? line : { ...line, commission_rate: commission }));
     const row = await queryOne<{ id: number }>(
-      "select create_sales_order($1, customer_id_for($2, $3), $4, $5, now(), $6) as id",
-      [id(form, "channel_id"), ...customer(form), JSON.stringify(items), role, shipping],
+      "select create_sales_order($1, case when $2::text is not null then customer_id_for($2, $3) end, $4, $5, now(), $6) as id",
+      [id(form, "channel_id"), ...(viewer.isDemo ? customer(form) : [null, null]), JSON.stringify(items), role, shipping],
     );
     return { message: `Sipariş ${row!.id} kaydedildi.`, href: `/orders/${row!.id}` };
   });

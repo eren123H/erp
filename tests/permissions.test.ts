@@ -1,8 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, inject, test, vi } from "vitest";
 import type { FormAction } from "@/lib/actions/run";
-import { roles, type Role } from "@/lib/permissions";
+import { can, roleFor, roles, type Permission, type Role } from "@/lib/permissions";
 import { markDemo, newVariant, openStock, stock, testDb } from "./helpers";
 import { approve, complete, newChannel, newCustomer, newSale, sellAndShip, status } from "./sales-helpers";
+import { person, visitor } from "./session-helpers";
 
 // Sunucu işlemleri tarayıcı olmadan, doğrudan çağrılır: "düğmeyi gizledik ama
 // isteği elle gönderen biri geçebiliyor mu?" sorusunun testi.
@@ -25,6 +26,7 @@ beforeAll(async () => {
     ...(await import("@/lib/actions/accounting")),
     ...(await import("@/lib/actions/settings")),
     ...(await import("@/lib/actions/import")),
+    ...(await import("@/lib/actions/users")),
   } as unknown as Record<string, FormAction>;
   return () => (globalThis as unknown as { pool?: { end(): Promise<void> } }).pool?.end();
 });
@@ -67,6 +69,11 @@ const allowed: Record<string, Role[]> = {
   updateSupplier: ["admin"],
   importProducts: ["admin"],
   importCounts: ["admin", "warehouse"],
+  // Demoda kullanıcı açılmaz; gerçek kurulumdaki izinler aşağıda ve sign-in.test.ts içinde.
+  createUser: [],
+  updateUser: [],
+  resetPassword: [],
+  setUserActive: [],
 };
 
 describe("rol izni sunucuda kontrol edilir", () => {
@@ -111,6 +118,38 @@ describe("rol izni sunucuda kontrol edilir", () => {
     await actions.recordCount(null, form({ variant_id: id, counted: 0 }));
     expect(await status(db, order)).toBe("approved");
     expect((await stock(db, id)).on_hand).toBe(5);
+  });
+});
+
+describe("birden çok rolü olan kişi", () => {
+  const every = [
+    "products.edit", "stock.adjust", "purchasing.view", "purchasing.edit", "purchasing.receive", "orders.edit", "orders.ship",
+    "returns.create", "waitlist.view", "waitlist.edit", "accounting.view", "accounting.edit", "cost.view", "settings.edit", "users.edit",
+  ] as const satisfies Permission[];
+
+  test("rollerinin izinlerini toplar, fazlasını almaz", () => {
+    for (let mask = 1; mask < 2 ** roles.length; mask++) {
+      const held = roles.filter((_, bit) => mask & (1 << bit));
+      for (const permission of every) {
+        const expected = held.some((one) => can(person(one), permission));
+        expect(can(person(...held), permission), `${held}: ${permission}`).toBe(expected);
+        // Kayda yazılan rol, izni gerçekten veren ve kişide olan bir roldür.
+        const recorded = roleFor(person(...held), permission);
+        if (recorded) expect(held.includes(recorded) && can(person(recorded), permission)).toBe(true);
+      }
+    }
+    expect(can(person("sales", "warehouse"), "cost.view")).toBe(false);
+    expect(can(person("sales", "warehouse"), "purchasing.view")).toBe(true);
+    expect(can(person("sales"), "purchasing.view")).toBe(false);
+    expect(roleFor(person("admin", "accounting"), "accounting.edit")).toBe("accounting");
+  });
+
+  test("bekleyen listesi yalnızca demoda, kullanıcılar yalnızca gerçek kurulumda vardır", () => {
+    expect(can(person(...roles), "waitlist.view")).toBe(false);
+    expect(can(person(...roles), "waitlist.edit")).toBe(false);
+    expect(can(visitor("sales"), "waitlist.edit")).toBe(true);
+    expect(can(visitor("admin"), "users.edit")).toBe(false);
+    expect(can(person("admin"), "users.edit")).toBe(true);
   });
 });
 

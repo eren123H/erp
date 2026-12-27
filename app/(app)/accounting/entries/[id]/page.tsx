@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Slip } from "@/components/slip";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { dateTime, isZero, money } from "@/lib/format";
-import { actorLabels, journalKindLabels } from "@/lib/labels";
+import { journalKindLabels, whoLabel } from "@/lib/labels";
 import { recordId } from "@/lib/params";
 import { getEntry, listEntryLines, type EntryDetail } from "@/lib/queries/accounting";
 import { requirePermission } from "@/lib/session";
@@ -24,7 +24,7 @@ export default async function EntryPage({ params }: PageProps<"/accounting/entri
     <Slip>
       <h1 className="text-2xl font-bold">Fiş {entry.id}: {journalKindLabels[entry.kind]}</h1>
       <p className="mt-1">
-        {dateTime(entry.occurred_at)}, {actorLabels[entry.actor]}
+        {dateTime(entry.occurred_at)}, {whoLabel(entry.person, entry.actor)}
         {source && <>, <Link href={source.href} className="link">{source.label}</Link></>}
       </p>
       <p className="text-muted-foreground">{entry.description}</p>

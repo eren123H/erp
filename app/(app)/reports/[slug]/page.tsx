@@ -12,11 +12,11 @@ import {
   getStockTotal, getViewSql, listChannelProfit, listPayoutCheck, listReturns, listStock, listVariantSales,
   reports, reportsFor, type ReportSlug,
 } from "@/lib/queries/reports";
-import { requireRole } from "@/lib/session";
+import { requireViewer } from "@/lib/session";
 
 export async function generateMetadata({ params }: PageProps<"/reports/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  return { title: reportsFor(await requireRole()).find((report) => report.slug === slug)?.title ?? "Rapor" };
+  return { title: reportsFor(await requireViewer()).find((report) => report.slug === slug)?.title ?? "Rapor" };
 }
 
 const tables: Record<ReportSlug, (props: { showCost: boolean; showIncoming: boolean }) => Promise<React.ReactNode>> = {
@@ -28,10 +28,10 @@ const tables: Record<ReportSlug, (props: { showCost: boolean; showIncoming: bool
 };
 
 export default async function ReportPage({ params }: PageProps<"/reports/[slug]">) {
-  const role = await requireRole();
+  const viewer = await requireViewer();
   const { slug } = await params;
   if (!reports.some((report) => report.slug === slug)) notFound();
-  const report = reportsFor(role).find((report) => report.slug === slug);
+  const report = reportsFor(viewer).find((report) => report.slug === slug);
   if (!report) redirect("/no-access");
 
   const Content = tables[report.slug];
@@ -42,7 +42,7 @@ export default async function ReportPage({ params }: PageProps<"/reports/[slug]"
       <p className="mb-2"><Link href="/reports" className="link">Bütün raporlar</Link></p>
       <PageHeader title={report.title} description={report.question} />
       <Sheet>
-        <Content showCost={can(role, "cost.view")} showIncoming={can(role, "purchasing.view")} />
+        <Content showCost={can(viewer, "cost.view")} showIncoming={can(viewer, "purchasing.view")} />
         <details className="mt-4 border-t pt-3">
           <summary className="link w-fit cursor-pointer py-1 font-semibold">SQL’i göster</summary>
           <pre className="mt-2 overflow-x-auto bg-muted p-4 font-mono text-[0.8125rem] leading-relaxed" tabIndex={0}>{sql}</pre>

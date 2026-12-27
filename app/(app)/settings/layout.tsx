@@ -1,8 +1,9 @@
 import { Nav } from "@/components/nav";
+import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
-  await requirePermission("settings.edit");
+  const viewer = await requirePermission("settings.edit");
   return (
     <>
       <Nav
@@ -11,6 +12,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
         items={[
           { href: "/settings", label: "Kanallar" },
           { href: "/settings/suppliers", label: "Tedarikçiler" },
+          ...(can(viewer, "users.edit") ? [{ href: "/settings/users", label: "Kullanıcılar" }] : []),
         ]}
       />
       {children}

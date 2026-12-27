@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ChannelFields } from "@/components/channel-fields";
+import { ChangeList } from "@/components/change-list";
 import { DataTable } from "@/components/data-table";
 import { FormDialog } from "@/components/form-dialog";
 import { Empty, PageHeader } from "@/components/page-header";
@@ -7,6 +8,7 @@ import { Sheet } from "@/components/slip";
 import { createChannel, updateChannel } from "@/lib/actions/settings";
 import { money, percent } from "@/lib/format";
 import { listChannelTerms } from "@/lib/queries/settings";
+import { listChanges } from "@/lib/queries/changes";
 import { requirePermission } from "@/lib/session";
 import { isDemo } from "@/lib/settings";
 
@@ -14,7 +16,7 @@ export const metadata: Metadata = { title: "Kanallar" };
 
 export default async function ChannelsPage() {
   await requirePermission("settings.edit");
-  const [channels, demo] = await Promise.all([listChannelTerms(), isDemo()]);
+  const [channels, demo, changes] = await Promise.all([listChannelTerms(), isDemo(), listChanges("channels")]);
   // Demodaki örnek siparişler hazır kanalları kullanır; veritabanı da değiştirtmez (010).
   const isLocked = (channel: { id: number }) => demo && channel.id <= 3;
 
@@ -76,6 +78,13 @@ export default async function ChannelsPage() {
         )}
         {demo && <p className="mt-3 text-sm text-muted-foreground">İlk üç kanal demoda sabittir. Oranla oynamak için kendi kanalınızı ekleyin.</p>}
       </Sheet>
+
+      {changes.length > 0 && (
+        <Sheet className="mt-5">
+          <h2 className="mb-1 font-bold text-primary">Değişiklikler</h2>
+          <ChangeList changes={changes} withRecord />
+        </Sheet>
+      )}
     </>
   );
 }

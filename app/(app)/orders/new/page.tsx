@@ -15,11 +15,11 @@ import { requirePermission } from "@/lib/session";
 export const metadata: Metadata = { title: "Sipariş gir" };
 
 export default async function NewOrderPage() {
-  const role = await requirePermission("orders.edit");
+  const viewer = await requirePermission("orders.edit");
   const [channels, variants, terms] = await Promise.all([
     listChannels(),
     listVariantOptions(),
-    can(role, "settings.edit") ? listChannelTerms() : undefined,
+    can(viewer, "settings.edit") ? listChannelTerms() : undefined,
   ]);
   // Kanal ya da ürün yokken form doldurulamaz; panel eksik adımı gösterir.
   if (channels.length === 0 || variants.length === 0) redirect("/dashboard");
@@ -33,8 +33,13 @@ export default async function NewOrderPage() {
       </p>
       <ActionForm action={createOrder} className="grid gap-6">
         <OrderChannelInput channels={channels} terms={terms}>
-          <InputField name="customer_name" label="Müşteri adı" required minLength={2} maxLength={60} placeholder="Örnek: Elif K." />
-          <InputField name="customer_city" label="Şehir" required minLength={2} maxLength={40} placeholder="Örnek: İzmir" />
+          {/* Gerçek kurulumda müşteri bilgisi alınmaz, siparişin geldiği panelde kalır. */}
+          {viewer.isDemo && (
+            <>
+              <InputField name="customer_name" label="Müşteri adı" required minLength={2} maxLength={60} placeholder="Örnek: Elif K." />
+              <InputField name="customer_city" label="Şehir" required minLength={2} maxLength={40} placeholder="Örnek: İzmir" />
+            </>
+          )}
         </OrderChannelInput>
         <OrderLinesInput variants={variants} />
         <SubmitButton size="lg" className="justify-self-start">Siparişi kaydet</SubmitButton>

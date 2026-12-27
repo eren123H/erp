@@ -4,6 +4,7 @@ import { compareSizes } from "../format";
 import type { MovementType } from "../labels";
 import { listLimit } from "../params";
 import type { Role } from "../permissions";
+import { personOf } from "./changes";
 
 export type VariantStock = {
   id: number;
@@ -77,6 +78,7 @@ export type Movement = {
   on_hand_after: number;
   note: string | null;
   actor: Role | "system";
+  person: string | null;
   occurred_at: Date;
   sales_order_id: number | null;
   /** Satın almayı göremeyen rol için hiç sorgulanmaz. */
@@ -89,7 +91,7 @@ export type Movement = {
 
 export function listMovements(variantId: number, withPurchase: boolean) {
   return query<Movement>(
-    `select m.id, m.type, m.quantity, m.on_hand_after, m.note, m.actor, m.occurred_at,
+    `select m.id, m.type, m.quantity, m.on_hand_after, m.note, m.actor, ${personOf("m")}, m.occurred_at,
             sl.sales_order_id, r.id as reversed_by, ${withPurchase ? "gr.purchase_order_id," : ""}
             m.reverses_id is null and r.id is null as is_active,
             m.reverses_id is null and r.id is null and (

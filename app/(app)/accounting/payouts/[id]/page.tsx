@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { DifferenceText, PayoutItems } from "@/components/payout-items";
 import { Slip, SlipSection } from "@/components/slip";
 import { dateTime, isZero, money } from "@/lib/format";
-import { actorLabels } from "@/lib/labels";
+import { whoLabel } from "@/lib/labels";
 import { recordId } from "@/lib/params";
 import { getPayout, listPayoutItems } from "@/lib/queries/accounting";
 import { requirePermission } from "@/lib/session";
@@ -23,7 +23,7 @@ export default async function PayoutPage({ params }: PageProps<"/accounting/payo
     <Slip>
       <h1 className="text-2xl font-bold">Hakediş {payout.id}</h1>
       <p className="mt-1">
-        {payout.channel}, {dateTime(payout.paid_at)}, {actorLabels[payout.actor]},{" "}
+        {payout.channel}, {dateTime(payout.paid_at)}, {whoLabel(payout.person, payout.actor)},{" "}
         {payout.journal_entry_id
           ? <Link className="link" href={`/accounting/entries/${payout.journal_entry_id}`}>fiş {payout.journal_entry_id}</Link>
           : "tutar 0 olduğu için fişi yok"}

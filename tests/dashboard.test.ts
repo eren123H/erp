@@ -6,6 +6,7 @@ import {
   type MetricKey, type Period,
 } from "@/lib/queries/dashboard";
 import { markDemo, newVariant, openStock, testDb } from "./helpers";
+import { visitor } from "./session-helpers";
 import { newChannel, newSale } from "./sales-helpers";
 
 const db = testDb();
@@ -118,7 +119,7 @@ describe("rol yalnızca kendi rakamlarını alır", () => {
   };
 
   test.each(roles)("%s", async (role) => {
-    const lens = lensFor(role);
+    const lens = lensFor(visitor(role));
     expect(metricsOf[lens]).toEqual(visible[role]);
     expect((await listMetrics("30", lens)).map((row) => row.key)).toEqual(visible[role]);
     for (const bucket of await listBuckets("30", lens)) {
@@ -131,11 +132,11 @@ describe("rol yalnızca kendi rakamlarını alır", () => {
   });
 
   test("bekleyen işler", async () => {
-    expect(Object.keys(await getOpenWork("admin")).sort()).toEqual(
+    expect(Object.keys(await getOpenWork(visitor("admin"))).sort()).toEqual(
       ["incoming", "payout_due", "to_approve", "to_notify", "to_order", "to_ship"]);
-    expect(Object.keys(await getOpenWork("sales")).sort()).toEqual(["to_approve", "to_notify"]);
-    expect(Object.keys(await getOpenWork("warehouse")).sort()).toEqual(["incoming", "to_ship"]);
-    expect(Object.keys(await getOpenWork("accounting")).sort()).toEqual(["payout_due"]);
+    expect(Object.keys(await getOpenWork(visitor("sales"))).sort()).toEqual(["to_approve", "to_notify"]);
+    expect(Object.keys(await getOpenWork(visitor("warehouse"))).sort()).toEqual(["incoming", "to_ship"]);
+    expect(Object.keys(await getOpenWork(visitor("accounting"))).sort()).toEqual(["payout_due"]);
   });
 
   test("yoldaki mal, satın almayı görmeyen role gelmez", async () => {
@@ -234,7 +235,7 @@ describe("grafikler", () => {
 
 describe("tablolar ilgili ekranlarla aynıdır", () => {
   test("bekleyen işler", async () => {
-    const work = await getOpenWork("admin");
+    const work = await getOpenWork(visitor("admin"));
     expect(work.to_approve).toBe(await count("sales_orders where status = 'new'"));
     expect(work.to_ship).toBe(await count("sales_orders where status = 'approved'"));
     expect(work.to_notify).toBe(await count("waitlist_queue where is_ready"));
@@ -308,7 +309,7 @@ test("boş veritabanında panel yine açılır", async () => {
     `begin; select set_config('erp.demo_reset', 'on', true);
      truncate waitlist_entries, sales_orders, purchase_orders, channels, customers, suppliers, products,
        product_variants, sales_order_lines, purchase_order_lines, goods_receipts, goods_receipt_lines,
-       returns, return_lines, payouts, payout_lines, stock_movements, journal_entries, journal_lines; commit;`);
+       returns, return_lines, payouts, payout_lines, stock_movements, journal_entries, journal_lines, change_log; commit;`);
   expect((await listMetrics("30", "profit")).map((row) => [row.value, row.change])).toEqual(
     [["0", null], ["0", null], [null, null], ["0", null], [null, null], [null, null]]);
   expect(await listBuckets("30", "profit")).toHaveLength(30);
@@ -323,5 +324,5 @@ test("boş veritabanında panel yine açılır", async () => {
   expect(await listWaiting()).toEqual({ rows: [], total: 0 });
   expect(await listIncoming()).toEqual([]);
   expect(await getBalances()).toMatchObject({ bank: "0", receivable: "0", payout_due: "0" });
-  expect(await getOpenWork("admin")).toMatchObject({ to_approve: 0, incoming: 0, payout_due: "0" });
+  expect(await getOpenWork(visitor("admin"))).toMatchObject({ to_approve: 0, incoming: 0, payout_due: "0" });
 });
